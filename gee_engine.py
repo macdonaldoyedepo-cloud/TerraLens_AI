@@ -23,14 +23,53 @@ LANDSAT9_DATASET = "LANDSAT/LC09/C02/T1_L2"
 
 def initialize_earth_engine():
     """
-    Initialize Google Earth Engine using the TerraLens AI
-    Google Cloud project.
-
-    Authentication must already have been completed.
+    Initialize Google Earth Engine using Streamlit secrets on cloud deployments,
+    falling back to local Earth Engine credentials when running locally.
     """
+    import json
+    import os
+
+    project = EARTH_ENGINE_PROJECT
+    credentials = None
 
     try:
-        ee.Initialize(project=EARTH_ENGINE_PROJECT)
+        import streamlit as st
+        sec = getattr(st, "secrets", None)
+        if sec is not None:
+            project = sec.get("GEE_PROJECT") or sec.get("EARTH_ENGINE_PROJECT") or project
+            gee_cfg = sec.get("gee") or sec.get("earthengine") or sec.get("gee_service_account")
+            if gee_cfg:
+                cfg_dict = dict(gee_cfg)
+                if "client_email" in cfg_dict and "private_key" in cfg_dict:
+                    credentials = ee.ServiceAccountCredentials(
+                        cfg_dict["client_email"],
+                        key_data=cfg_dict["private_key"],
+                    )
+                elif "refresh_token" in cfg_dict:
+                    token_payload = {
+                        "client_id": cfg_dict.get("client_id", ""),
+                        "client_secret": cfg_dict.get("client_secret", ""),
+                        "refresh_token": cfg_dict["refresh_token"],
+                        "type": "authorized_user",
+                    }
+                    credentials = ee.Credentials.from_authorized_user_info(token_payload)
+            elif sec.get("GEE_SERVICE_ACCOUNT_JSON"):
+                sa = json.loads(sec["GEE_SERVICE_ACCOUNT_JSON"])
+                credentials = ee.ServiceAccountCredentials(
+                    sa["client_email"],
+                    key_data=sa["private_key"],
+                )
+    except Exception:
+        pass
+
+    if not project:
+        project = os.getenv("GEE_PROJECT") or os.getenv("EARTH_ENGINE_PROJECT") or EARTH_ENGINE_PROJECT
+
+    try:
+        if credentials is not None:
+            ee.Initialize(credentials=credentials, project=project)
+        else:
+            ee.Initialize(project=project)
 
         return (
             True,
@@ -45,7 +84,7 @@ def initialize_earth_engine():
                 "Earth Engine connection failed. "
                 "Confirm that Earth Engine authentication "
                 "has been completed and that the project "
-                f"'{EARTH_ENGINE_PROJECT}' is enabled. "
+                f"'{project}' is enabled. "
                 f"Details: {error}"
             )
         )
