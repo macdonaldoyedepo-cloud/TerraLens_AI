@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+.cache/
+.archive/
+_archive/
+.streamlit/secrets.toml
+*.json
+!package.json
+.env
+*.backup_*
+*_before_*.py
+backups/
+recovery_checkpoint_*/
+kenya_wards.geojson
