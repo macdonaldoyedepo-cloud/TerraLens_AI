@@ -353,7 +353,7 @@ def assess_area_flood(
             "s1_scenes": s1_scenes,
         },
         "sub_scores": {k: round(v, 2) for k, v in sub_scores.items()},
-        "data_confidence": _assess_flood_confidence(sub_scores, s1_scenes, chirps_count),
+        "data_confidence": _assess_flood_confidence(sub_scores, s1_scenes, chirps_obs),
         "working_weights_used": {
             k: round(EXPERIMENTAL_FLOOD_WEIGHTS[k] / weight_sum, 3)
             for k in sub_scores
