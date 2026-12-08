@@ -28,6 +28,8 @@ def initialize_earth_engine():
     """
     import json
     import os
+    from pathlib import Path
+    from google.oauth2.credentials import Credentials
 
     project = EARTH_ENGINE_PROJECT
     credentials = None
@@ -46,13 +48,31 @@ def initialize_earth_engine():
                         key_data=cfg_dict["private_key"],
                     )
                 elif "refresh_token" in cfg_dict:
-                    token_payload = {
-                        "client_id": cfg_dict.get("client_id", ""),
-                        "client_secret": cfg_dict.get("client_secret", ""),
+                    client_id = cfg_dict.get("client_id") or getattr(ee.oauth, "CLIENT_ID", "")
+                    client_secret = cfg_dict.get("client_secret") or getattr(ee.oauth, "CLIENT_SECRET", "")
+                    token_uri = cfg_dict.get("token_uri") or "https://oauth2.googleapis.com/token"
+                    scopes = cfg_dict.get("scopes") or ["https://www.googleapis.com/auth/earthengine"]
+
+                    cred_file = Path(ee.oauth.get_credentials_path())
+                    cred_file.parent.mkdir(parents=True, exist_ok=True)
+                    payload = {
                         "refresh_token": cfg_dict["refresh_token"],
+                        "client_id": client_id,
+                        "client_secret": client_secret,
+                        "token_uri": token_uri,
+                        "scopes": list(scopes),
                         "type": "authorized_user",
                     }
-                    credentials = ee.Credentials.from_authorized_user_info(token_payload)
+                    cred_file.write_text(json.dumps(payload), encoding="utf-8")
+
+                    credentials = Credentials(
+                        token=None,
+                        refresh_token=cfg_dict["refresh_token"],
+                        token_uri=token_uri,
+                        client_id=client_id,
+                        client_secret=client_secret,
+                        scopes=list(scopes),
+                    )
             elif sec.get("GEE_SERVICE_ACCOUNT_JSON"):
                 sa = json.loads(sec["GEE_SERVICE_ACCOUNT_JSON"])
                 credentials = ee.ServiceAccountCredentials(
