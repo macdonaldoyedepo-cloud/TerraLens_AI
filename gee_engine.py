@@ -2000,6 +2000,28 @@ def get_point_land_surface_temperature(
 
 
 # ============================================================
+
+
+_LATEST_CHIRPS_DATE_CACHE = None
+
+
+def get_latest_chirps_date(fallback="2026-10-31"):
+    """Return the latest available ISO date string in CHIRPS v3 DAILY_SAT (cached)."""
+    global _LATEST_CHIRPS_DATE_CACHE
+    if _LATEST_CHIRPS_DATE_CACHE:
+        return _LATEST_CHIRPS_DATE_CACHE
+    try:
+        col = ee.ImageCollection("UCSB-CHC/CHIRPS/V3/DAILY_SAT")
+        max_ms = col.aggregate_max("system:time_start").getInfo()
+        if max_ms is not None:
+            iso = ee.Date(max_ms).format("YYYY-MM-dd").getInfo()
+            if iso:
+                _LATEST_CHIRPS_DATE_CACHE = str(iso)[:10]
+                return _LATEST_CHIRPS_DATE_CACHE
+    except Exception:
+        pass
+    return fallback
+
 # 8. CHIRPS RAINFALL INTELLIGENCE
 # ============================================================
 

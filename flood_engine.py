@@ -82,6 +82,7 @@ def _store_cached_flood(key, payload):
 import ee
 
 from gee_engine import (
+    get_kenya_counties,
     get_kenya_county_names,
     get_study_area_geometry,
 )
@@ -371,21 +372,271 @@ def assess_area_flood(
     return _assessed_payload
 
 
+
+
+def _batch_flood_all_counties(
+    county_names,
+    start_iso,
+    end_iso,
+    heavy_rain_threshold_mm=250.0,
+    sar_water_db_threshold=-16.5,
+):
+    """Compute flood indicators across multiple counties in batched reduceRegions calls."""
+    names = [str(c) for c in (county_names or []) if c]
+    if not names:
+        return {}
+
+    fc = get_kenya_counties().filter(ee.Filter.inList("GAUL1_NAME", names))
+    domain_geom = fc.geometry()
+
+    rain_col = (
+        ee.ImageCollection(RAINFALL_DATASET)
+        .filterBounds(domain_geom)
+        .filterDate(start_iso, end_iso)
+    )
+    chirps_obs = int(rain_col.size().getInfo() or 0)
+    rain_img = rain_col.sum().rename("rainfall_mm") if chirps_obs > 0 else ee.Image.constant(0).updateMask(ee.Image(0)).rename("rainfall_mm")
+
+    dem_img = ee.Image(DEM_DATASET).select("elevation").rename("elevation")
+    slope_img = ee.Terrain.slope(dem_img).rename("slope_deg")
+
+    s1_col = (
+        ee.ImageCollection(SENTINEL1_DATASET)
+        .filterBounds(domain_geom)
+        .filterDate(start_iso, end_iso)
+        .filter(ee.Filter.eq("instrumentMode", "IW"))
+        .filter(ee.Filter.listContains("transmitterReceiverPolarisation", "VV"))
+        .select("VV")
+    )
+    s1_scenes = int(s1_col.size().getInfo() or 0)
+    if s1_scenes > 0:
+        gsw_perm = ee.Image(GSW_DATASET).select("occurrence").unmask(0).gte(50)
+        flat_terrain_mask = slope_img.lt(5.0)
+        vv_mean = s1_col.mean()
+        sar_pct_img = (
+            vv_mean.lt(sar_water_db_threshold)
+            .And(gsw_perm.Not())
+            .And(flat_terrain_mask)
+            .multiply(100.0)
+            .rename("flood_water_pct")
+        )
+    else:
+        sar_pct_img = ee.Image.constant(0).updateMask(ee.Image(0)).rename("flood_water_pct")
+
+    terrain_stack = (
+        dem_img.addBands(slope_img)
+        .reduceRegions(
+            collection=fc,
+            reducer=ee.Reducer.mean(),
+            scale=90,
+            tileScale=2,
+        )
+        .map(lambda f: f.setGeometry(None))
+        .limit(100)
+        .getInfo()
+    )
+
+    terrain_by_county = {}
+    for feat in (terrain_stack or {}).get("features", []):
+        props = feat.get("properties") or {}
+        cname = props.get("GAUL1_NAME")
+        if cname:
+            terrain_by_county[cname] = {
+                "mean_elevation_m": props.get("elevation"),
+                "mean_slope_deg": props.get("slope_deg"),
+                "chirps_observations": chirps_obs,
+                "s1_scenes": s1_scenes,
+            }
+
+    if chirps_obs > 0:
+        rain_fc = (
+            rain_img.reduceRegions(
+                collection=fc,
+                reducer=ee.Reducer.mean(),
+                scale=5000,
+                tileScale=2,
+            )
+            .map(lambda f: f.setGeometry(None))
+            .limit(100)
+            .getInfo()
+        )
+        for feat in (rain_fc or {}).get("features", []):
+            props = feat.get("properties") or {}
+            cname = props.get("GAUL1_NAME")
+            if cname in terrain_by_county:
+                terrain_by_county[cname]["rainfall_mm"] = props.get("mean", props.get("rainfall_mm"))
+    else:
+        for cname in terrain_by_county:
+            terrain_by_county[cname]["rainfall_mm"] = None
+
+    if s1_scenes > 0:
+        sar_fc = (
+            sar_pct_img.reduceRegions(
+                collection=fc,
+                reducer=ee.Reducer.mean(),
+                scale=90,
+                tileScale=4,
+            )
+            .map(lambda f: f.setGeometry(None))
+            .limit(100)
+            .getInfo()
+        )
+        for feat in (sar_fc or {}).get("features", []):
+            props = feat.get("properties") or {}
+            cname = props.get("GAUL1_NAME")
+            if cname in terrain_by_county:
+                terrain_by_county[cname]["sar_water_pct"] = props.get("mean", props.get("flood_water_pct"))
+    else:
+        for cname in terrain_by_county:
+            terrain_by_county[cname]["sar_water_pct"] = None
+
+    return terrain_by_county
+
+
 def assess_multiple_counties_flood(
     counties,
     start_date,
     end_date,
     progress_callback=None,
+    heavy_rain_threshold_mm=250.0,
+    sar_water_db_threshold=-16.5,
 ):
     """Run flood hazard screening across a list of Kenyan counties."""
     county_list = list(counties) if counties else get_kenya_county_names()
     total = len(county_list)
+    start_iso = str(start_date)[:10]
+    end_iso = str(end_date)[:10]
     results = []
+
+    batched_stats = {}
+    if total >= 2:
+        try:
+            batched_stats = _batch_flood_all_counties(
+                county_list,
+                start_iso=start_iso,
+                end_iso=end_iso,
+                heavy_rain_threshold_mm=heavy_rain_threshold_mm,
+                sar_water_db_threshold=sar_water_db_threshold,
+            )
+        except Exception:
+            batched_stats = {}
+
     for idx, cname in enumerate(county_list, start=1):
         if progress_callback:
             progress_callback(idx, total, cname)
         try:
-            res = assess_area_flood(county=cname, start_date=start_date, end_date=end_date)
+            b = batched_stats.get(cname)
+            if b:
+                rain_mm = b.get("rainfall_mm")
+                chirps_obs = int(b.get("chirps_observations") or 0)
+                mean_elev_m = b.get("mean_elevation_m")
+                mean_slope_deg = b.get("mean_slope_deg")
+                sar_water_pct = b.get("sar_water_pct")
+                s1_scenes = int(b.get("s1_scenes") or 0)
+
+                terrain_score = None
+                if mean_elev_m is not None and mean_slope_deg is not None:
+                    elev_factor = _clamp(((1500.0 - float(mean_elev_m)) / 1500.0) * 100.0)
+                    slope_factor = _clamp(((8.0 - float(mean_slope_deg)) / 8.0) * 100.0)
+                    terrain_score = _clamp(0.5 * elev_factor + 0.5 * slope_factor)
+
+                sar_score = None
+                if sar_water_pct is not None:
+                    sar_water_pct = round(_clamp(float(sar_water_pct)), 2)
+                    sar_score = _clamp((sar_water_pct / 15.0) * 100.0)
+
+                sub_scores = {}
+                if rain_mm is not None:
+                    sub_scores["rainfall"] = _clamp((float(rain_mm) / max(1.0, float(heavy_rain_threshold_mm))) * 100.0)
+                if terrain_score is not None:
+                    sub_scores["terrain"] = terrain_score
+                if sar_score is not None:
+                    sub_scores["sar_water"] = sar_score
+
+                sufficient = ("rainfall" in sub_scores) and (len(sub_scores) >= 2)
+                if not sufficient:
+                    res = {
+                        "study_area": cname,
+                        "county": cname,
+                        "sub_county": None,
+                        "start_date": start_iso,
+                        "end_date": end_iso,
+                        "status": "Insufficient Data",
+                        "flood_score": None,
+                        "severity": "Insufficient Data",
+                        "primary_driver": "Insufficient valid satellite/terrain observations",
+                        "indicators": {
+                            "rainfall_mm": round(float(rain_mm), 2) if rain_mm is not None else None,
+                            "chirps_observations": chirps_obs,
+                            "mean_elevation_m": round(float(mean_elev_m), 1) if mean_elev_m is not None else None,
+                            "mean_slope_deg": round(float(mean_slope_deg), 2) if mean_slope_deg is not None else None,
+                            "sar_water_pct": sar_water_pct,
+                            "s1_scenes": s1_scenes,
+                        },
+                        "sub_scores": {k: round(v, 2) for k, v in sub_scores.items()},
+                        "alerts": [
+                            "Insufficient valid observations to compute a defensible flood hazard score; missing data is not zero-padded."
+                        ],
+                        "recommended_actions": [
+                            "Expand the date range or verify Sentinel-1/CHIRPS availability for the selected area before acting on flood alerts."
+                        ],
+                        "methodology_note": (
+                            "Experimental working flood model combining CHIRPS v3 rainfall, SRTM terrain, "
+                            "and Sentinel-1 SAR outside JRC >=50% permanent water."
+                        ),
+                        "assessed_at_utc": datetime.now(timezone.utc).isoformat(),
+                    }
+                else:
+                    weight_sum = sum(EXPERIMENTAL_FLOOD_WEIGHTS[k] for k in sub_scores)
+                    weighted = sum(
+                        sub_scores[k] * (EXPERIMENTAL_FLOOD_WEIGHTS[k] / weight_sum)
+                        for k in sub_scores
+                    )
+                    final_score = round(_clamp(weighted), 2)
+                    severity = _classify_flood_severity(final_score)
+                    driver_map = {
+                        "rainfall": "Heavy accumulated rainfall (CHIRPS v3)",
+                        "terrain": "Low-lying / gentle-slope terrain susceptibility (SRTM)",
+                        "sar_water": "Sentinel-1 SAR low-backscatter water signal outside permanent water",
+                    }
+                    top_key = max(sub_scores, key=lambda k: sub_scores[k])
+                    primary_driver = (
+                        driver_map[top_key]
+                        if sub_scores[top_key] >= 25.0
+                        else "Low combined flood signal across rainfall, terrain, and SAR indicators"
+                    )
+                    res = {
+                        "study_area": cname,
+                        "county": cname,
+                        "sub_county": None,
+                        "start_date": start_iso,
+                        "end_date": end_iso,
+                        "status": "Assessed",
+                        "flood_score": final_score,
+                        "severity": severity,
+                        "primary_driver": primary_driver,
+                        "indicators": {
+                            "rainfall_mm": round(float(rain_mm), 2) if rain_mm is not None else None,
+                            "chirps_observations": chirps_obs,
+                            "mean_elevation_m": round(float(mean_elev_m), 1) if mean_elev_m is not None else None,
+                            "mean_slope_deg": round(float(mean_slope_deg), 2) if mean_slope_deg is not None else None,
+                            "sar_water_pct": sar_water_pct,
+                            "s1_scenes": s1_scenes,
+                        },
+                        "sub_scores": {k: round(v, 2) for k, v in sub_scores.items()},
+                        "data_confidence": _assess_flood_confidence(sub_scores, s1_scenes, chirps_obs),
+                        "working_weights_used": {
+                            k: round(EXPERIMENTAL_FLOOD_WEIGHTS[k] / weight_sum, 3)
+                            for k in sub_scores
+                        },
+                        "methodology_note": (
+                            "Experimental working flood model combining CHIRPS v3 rainfall, SRTM terrain, "
+                            "and Sentinel-1 SAR outside JRC >=50% permanent water."
+                        ),
+                        "assessed_at_utc": datetime.now(timezone.utc).isoformat(),
+                    }
+            else:
+                res = assess_area_flood(county=cname, start_date=start_date, end_date=end_date)
         except Exception as err:
             res = {
                 "study_area": cname,

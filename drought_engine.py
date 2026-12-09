@@ -335,6 +335,148 @@ def _batch_chirps_all_counties(start_iso, end_iso):
         return None
 
 
+def _batch_window_indicators_all_counties(start_iso, end_iso):
+    """
+    Compute rainfall_mm, ndvi, and lst_celsius across all Kenya counties for a
+    date window using reduceRegions without extra .size().getInfo() calls.
+    """
+    out = {}
+    is_hist = _is_historical_window(end_iso)
+    now = time.time()
+
+    try:
+        admin_fc = get_kenya_admin_areas()
+        domain_geom = admin_fc.geometry()
+
+        rain_map = {}
+        try:
+            chirps = (
+                ee.ImageCollection("UCSB-CHC/CHIRPS/V3/DAILY_SAT")
+                .filterBounds(domain_geom)
+                .filterDate(start_iso, end_iso)
+                .select("precipitation")
+            )
+            rain_fc = (
+                chirps.sum()
+                .rename("rainfall_mm")
+                .reduceRegions(
+                    collection=admin_fc,
+                    reducer=ee.Reducer.mean(),
+                    scale=5566,
+                    tileScale=2,
+                )
+                .map(lambda f: f.setGeometry(None))
+                .limit(100)
+                .getInfo()
+            )
+            for feat in (rain_fc or {}).get("features", []):
+                props = feat.get("properties") or {}
+                cname = props.get("GAUL1_NAME") or props.get("name")
+                val = props.get("mean") if "mean" in props else props.get("rainfall_mm")
+                if cname and val is not None:
+                    rain_map[str(cname)] = float(val)
+        except Exception:
+            rain_map = {}
+
+        ndvi_map = {}
+        try:
+            s2 = (
+                ee.ImageCollection("COPERNICUS/S2_SR_HARMONIZED")
+                .filterBounds(domain_geom)
+                .filterDate(start_iso, end_iso)
+                .filter(ee.Filter.lte("CLOUDY_PIXEL_PERCENTAGE", 25))
+                .map(mask_sentinel2_clouds)
+            )
+            ndvi_fc = (
+                s2.median()
+                .normalizedDifference(["B8", "B4"])
+                .rename("NDVI")
+                .reduceRegions(
+                    collection=admin_fc,
+                    reducer=ee.Reducer.mean(),
+                    scale=500,
+                    tileScale=4,
+                )
+                .map(lambda f: f.setGeometry(None))
+                .limit(100)
+                .getInfo()
+            )
+            for feat in (ndvi_fc or {}).get("features", []):
+                props = feat.get("properties") or {}
+                cname = props.get("GAUL1_NAME") or props.get("name")
+                val = props.get("mean") if "mean" in props else props.get("NDVI")
+                if cname and val is not None:
+                    ndvi_map[str(cname)] = float(val)
+        except Exception:
+            ndvi_map = {}
+
+        lst_map = {}
+        try:
+            l8 = (
+                ee.ImageCollection("LANDSAT/LC08/C02/T1_L2")
+                .filterBounds(domain_geom)
+                .filterDate(start_iso, end_iso)
+                .filter(ee.Filter.lt("CLOUD_COVER", 35))
+                .map(mask_landsat_clouds)
+                .map(calculate_landsat_temperature)
+            )
+            l9 = (
+                ee.ImageCollection("LANDSAT/LC09/C02/T1_L2")
+                .filterBounds(domain_geom)
+                .filterDate(start_iso, end_iso)
+                .filter(ee.Filter.lt("CLOUD_COVER", 35))
+                .map(mask_landsat_clouds)
+                .map(calculate_landsat_temperature)
+            )
+            lst_fc = (
+                l8.merge(l9)
+                .mean()
+                .rename("LST_Celsius")
+                .reduceRegions(
+                    collection=admin_fc,
+                    reducer=ee.Reducer.mean(),
+                    scale=500,
+                    tileScale=4,
+                )
+                .map(lambda f: f.setGeometry(None))
+                .limit(100)
+                .getInfo()
+            )
+            for feat in (lst_fc or {}).get("features", []):
+                props = feat.get("properties") or {}
+                cname = props.get("GAUL1_NAME") or props.get("name")
+                val = props.get("mean") if "mean" in props else props.get("LST_Celsius")
+                if cname and val is not None:
+                    lst_map[str(cname)] = float(val)
+        except Exception:
+            lst_map = {}
+
+        all_names = set(rain_map) | set(ndvi_map) | set(lst_map)
+        disk_dirty = False
+        for cname in all_names:
+            obs = {
+                "rainfall_mm": rain_map.get(cname),
+                "chirps_observations": 1 if cname in rain_map else 0,
+                "ndvi": ndvi_map.get(cname),
+                "s2_scenes": 1 if cname in ndvi_map else 0,
+                "lst_celsius": lst_map.get(cname),
+                "landsat_scenes": 1 if cname in lst_map else 0,
+            }
+            out[cname] = obs
+            w_key = _make_window_cache_key(f"county:{cname}", start_iso, end_iso)
+            if is_hist:
+                _DISK_CACHE[w_key] = dict(obs)
+                disk_dirty = True
+            else:
+                _MEM_CACHE[w_key] = {"ts": now, "value": dict(obs)}
+        if disk_dirty:
+            _save_disk_cache(_DISK_CACHE)
+    except Exception:
+        return {}
+
+    return out
+
+
 def assess_county_drought(
     county,
     start_date,
@@ -343,6 +485,8 @@ def assess_county_drought(
     min_baseline_years=3,
     _prefetched_current_rain=None,
     _prefetched_baseline_rain=None,
+    _prefetched_current_obs=None,
+    _prefetched_baseline_obs=None,
 ):
     """
     Assess drought conditions for a single Kenyan county relative to its own
@@ -356,9 +500,12 @@ def assess_county_drought(
     geometry = get_study_area_geometry(county=county)
     scope_label = f"county:{county}"
 
-    current = _compute_window_indicators(
-        geometry, start_day.isoformat(), end_day.isoformat(), scope_label=scope_label
-    )
+    if isinstance(_prefetched_current_obs, dict) and _prefetched_current_obs:
+        current = dict(_prefetched_current_obs)
+    else:
+        current = _compute_window_indicators(
+            geometry, start_day.isoformat(), end_day.isoformat(), scope_label=scope_label
+        )
     if _prefetched_current_rain is not None and current["rainfall_mm"] is None:
         current["rainfall_mm"] = float(_prefetched_current_rain)
 
@@ -368,8 +515,12 @@ def assess_county_drought(
     hist_rain, hist_ndvi, hist_lst = [], [], []
 
     prefetched_map = _prefetched_baseline_rain or {}
+    prefetched_obs_map = _prefetched_baseline_obs or {}
     for b_start, b_end in baseline_windows:
-        obs = _compute_window_indicators(geometry, b_start, b_end, scope_label=scope_label)
+        if (b_start, b_end) in prefetched_obs_map and isinstance(prefetched_obs_map[(b_start, b_end)], dict):
+            obs = dict(prefetched_obs_map[(b_start, b_end)])
+        else:
+            obs = _compute_window_indicators(geometry, b_start, b_end, scope_label=scope_label)
         rain_val = obs["rainfall_mm"]
         if rain_val is None and (b_start, b_end) in prefetched_map:
             rain_val = prefetched_map[(b_start, b_end)]
@@ -550,25 +701,25 @@ def assess_multiple_counties_drought(
         start_day, end_day, baseline_years=baseline_years
     )
 
-    batch_cur_rain = None
-    batch_base_rain = {}
-    if total >= 10:
-        batch_cur_rain = _batch_chirps_all_counties(
+    batch_cur_obs = {}
+    batch_base_obs = {}
+    if total >= 2:
+        batch_cur_obs = _batch_window_indicators_all_counties(
             start_day.isoformat(), end_day.isoformat()
         )
         for b_start, b_end in baseline_windows:
-            b_map = _batch_chirps_all_counties(b_start, b_end)
-            if b_map is not None:
-                batch_base_rain[(b_start, b_end)] = b_map
+            b_obs_map = _batch_window_indicators_all_counties(b_start, b_end)
+            if b_obs_map:
+                batch_base_obs[(b_start, b_end)] = b_obs_map
 
     for idx, county in enumerate(counties, start=1):
         if progress_callback:
             progress_callback(idx, total, county)
         try:
-            cur_r = batch_cur_rain.get(county) if isinstance(batch_cur_rain, dict) else None
-            base_r = {
+            cur_obs = batch_cur_obs.get(county) if isinstance(batch_cur_obs, dict) else None
+            base_obs = {
                 win: cmap[county]
-                for win, cmap in batch_base_rain.items()
+                for win, cmap in batch_base_obs.items()
                 if isinstance(cmap, dict) and county in cmap
             }
             res = assess_county_drought(
@@ -577,8 +728,8 @@ def assess_multiple_counties_drought(
                 end_date=end_date,
                 baseline_years=baseline_years,
                 min_baseline_years=min_baseline_years,
-                _prefetched_current_rain=cur_r,
-                _prefetched_baseline_rain=base_r,
+                _prefetched_current_obs=cur_obs,
+                _prefetched_baseline_obs=base_obs,
             )
         except Exception as err:
             res = {
@@ -824,14 +975,36 @@ def assess_county_subcounties_drought(
     baseline_years=5,
     min_baseline_years=3,
     progress_callback=None,
+    exclude_waterbodies=True,
 ):
     """
     Scan all (or selected) sub-counties within a Kenyan county to pinpoint
-    localized drought hotspots.
+    localized drought hotspots. Accepts a list of names, an ee.FeatureCollection,
+    or None (fetches ADM2 sub-counties for the county).
     """
     results = []
-    total = len(sub_counties)
-    for idx, sc in enumerate(sub_counties, start=1):
+    if sub_counties is None:
+        from gee_engine import get_kenya_subcounties
+        names = (
+            get_kenya_subcounties(county)
+            .aggregate_array("GAUL2_NAME")
+            .distinct()
+            .getInfo()
+        ) or []
+    elif hasattr(sub_counties, "aggregate_array"):
+        names = (
+            sub_counties.aggregate_array("GAUL2_NAME")
+            .distinct()
+            .getInfo()
+        ) or []
+    else:
+        names = list(sub_counties)
+
+    if exclude_waterbodies:
+        names = [n for n in names if str(n).strip().lower() != "waterbody"]
+
+    total = len(names)
+    for idx, sc in enumerate(names, start=1):
         if progress_callback:
             progress_callback(idx, total, sc)
         try:
@@ -880,3 +1053,4 @@ def assess_county_subcounties_drought(
         "hotspot_subcounties": assessed_sorted[:5],
         "subcounty_results": results,
     }
+
