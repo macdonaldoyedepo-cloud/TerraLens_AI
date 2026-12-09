@@ -1371,172 +1371,91 @@ def render_ai_analysis_centre() -> None:
 
 
 def _render_multi_hazard_priority_matrix() -> None:
-
     """Side-by-side multi-hazard ranking keeping drought and flood distinct."""
+    from hotspot_engine import rank_multi_hazard_hotspots
 
     drought_res = st.session_state.get("drought_results") or {}
-
     flood_res = st.session_state.get("flood_results") or {}
-
     sub_drought = st.session_state.get("subcounty_drought_results") or {}
-
     sub_flood = st.session_state.get("subcounty_flood_results") or {}
 
-
-
-    rows: list[dict[str, object]] = []
-
-
-
-    d_county_map = {r.get("county"): r for r in (drought_res.get("county_results") or []) if r.get("county")}
-
-    f_county_map = {r.get("county"): r for r in (flood_res.get("county_results") or []) if r.get("county")}
-
-    for cname in sorted(set(d_county_map.keys()) | set(f_county_map.keys())):
-
-        d_item = d_county_map.get(cname, {})
-
-        f_item = f_county_map.get(cname, {})
-
-        d_score = d_item.get("drought_score")
-
-        f_score = f_item.get("flood_score")
-
-        peak = max([s for s in (d_score, f_score) if isinstance(s, (int, float))], default=-1.0)
-
-        overlap = isinstance(d_score, (int, float)) and isinstance(f_score, (int, float)) and d_score >= 30 and f_score >= 30
-
-        if overlap:
-
-            posture = "Dual-Hazard Watch (Drought + Flood)"
-
-        elif isinstance(f_score, (int, float)) and f_score >= 55:
-
-            posture = "Immediate Flood Readiness"
-
-        elif isinstance(d_score, (int, float)) and d_score >= 55:
-
-            posture = "Immediate Drought Response"
-
-        elif peak >= 30:
-
-            posture = "Targeted Seasonal Monitoring"
-
-        else:
-
-            posture = "Baseline Surveillance"
-
-        rows.append({
-
-            "Admin Unit": f"{cname} (County)",
-
-            "Level": "ADM1",
-
-            "Drought Score": d_score,
-
-            "Drought Severity": d_item.get("severity", "N/A"),
-
-            "Flood Score": f_score,
-
-            "Flood Severity": f_item.get("severity", "N/A"),
-
-            "Confidence": f"{d_item.get('data_confidence', '-')} / {f_item.get('data_confidence', '-')}",
-
-            "Operational Posture": posture,
-
-            "_peak": peak,
-
-        })
-
-
-
-    d_sub_map = {r.get("sub_county"): r for r in (sub_drought.get("subcounty_results") or []) if r.get("sub_county")}
-
-    f_sub_map = {r.get("sub_county"): r for r in (sub_flood.get("subcounty_results") or []) if r.get("sub_county")}
-
-    parent = sub_flood.get("county") or sub_drought.get("county") or ""
-
-    for sname in sorted(set(d_sub_map.keys()) | set(f_sub_map.keys())):
-
-        d_item = d_sub_map.get(sname, {})
-
-        f_item = f_sub_map.get(sname, {})
-
-        d_score = d_item.get("drought_score")
-
-        f_score = f_item.get("flood_score")
-
-        peak = max([s for s in (d_score, f_score) if isinstance(s, (int, float))], default=-1.0)
-
-        overlap = isinstance(d_score, (int, float)) and isinstance(f_score, (int, float)) and d_score >= 30 and f_score >= 30
-
-        if overlap:
-
-            posture = "Dual-Hazard Watch (Drought + Flood)"
-
-        elif isinstance(f_score, (int, float)) and f_score >= 55:
-
-            posture = "Immediate Flood Readiness"
-
-        elif isinstance(d_score, (int, float)) and d_score >= 55:
-
-            posture = "Immediate Drought Response"
-
-        elif peak >= 30:
-
-            posture = "Targeted Seasonal Monitoring"
-
-        else:
-
-            posture = "Baseline Surveillance"
-
-        rows.append({
-
-            "Admin Unit": f"{sname} ({parent})" if parent else sname,
-
-            "Level": "ADM2",
-
-            "Drought Score": d_score,
-
-            "Drought Severity": d_item.get("severity", "N/A"),
-
-            "Flood Score": f_score,
-
-            "Flood Severity": f_item.get("severity", "N/A"),
-
-            "Confidence": f"{d_item.get('data_confidence', '-')} / {f_item.get('data_confidence', '-')}",
-
-            "Operational Posture": posture,
-
-            "_peak": peak,
-
-        })
-
-
-
-    if not rows:
-
-        return
-
-    rows.sort(key=lambda r: r["_peak"], reverse=True)
-
-    for r in rows:
-
-        r.pop("_peak", None)
-
-    st.subheader("4. Multi-Hazard Priority Matrix (Independent Hazard Comparison)")
-
-    st.caption(
-
-        "Ranks all assessed counties (ADM1) and sub-counties (ADM2) by peak hazard severity "
-
-        "while keeping Drought and Flood scores strictly separate."
-
+    county_ranked = rank_multi_hazard_hotspots(
+        drought_res.get("county_results") or [],
+        flood_res.get("county_results") or [],
+        admin_level="county",
+        name_keys=("county", "study_area", "name"),
     )
 
+    parent = sub_flood.get("county") or sub_drought.get("county") or ""
+    sub_ranked = rank_multi_hazard_hotspots(
+        sub_drought.get("subcounty_results") or [],
+        sub_flood.get("subcounty_results") or [],
+        admin_level="sub_county",
+        name_keys=("sub_county", "subcounty", "name"),
+    )
+
+    d_county_map = {r.get("county"): r for r in (drought_res.get("county_results") or []) if r.get("county")}
+    f_county_map = {r.get("county"): r for r in (flood_res.get("county_results") or []) if r.get("county")}
+    d_sub_map = {r.get("sub_county"): r for r in (sub_drought.get("subcounty_results") or []) if r.get("sub_county")}
+    f_sub_map = {r.get("sub_county"): r for r in (sub_flood.get("subcounty_results") or []) if r.get("sub_county")}
+
+    rows: list[dict[str, object]] = []
+    for item in county_ranked["ranked_locations"]:
+        cname = item["location_name"]
+        d_item = d_county_map.get(cname, {})
+        f_item = f_county_map.get(cname, {})
+        rows.append({
+            "Admin Unit": f"{cname} (County)",
+            "Level": "ADM1",
+            "Hotspot Regime": item["hotspot_regime"],
+            "Overlap Status": item["overlap_status"],
+            "Drought Score": item["drought_score"],
+            "Drought Severity": item["drought_severity"],
+            "Flood Score": item["flood_score"],
+            "Flood Severity": item["flood_severity"],
+            "Confidence": f"{d_item.get('data_confidence', '-')} / {f_item.get('data_confidence', '-')}",
+            "_compound": 1 if item["is_compound_high"] else 0,
+            "_peak": item["peak_hazard_score"] if item["peak_hazard_score"] is not None else -1.0,
+            "_overlap": item["overlap_floor_score"] if item["overlap_floor_score"] is not None else -1.0,
+        })
+
+    for item in sub_ranked["ranked_locations"]:
+        sname = item["location_name"]
+        d_item = d_sub_map.get(sname, {})
+        f_item = f_sub_map.get(sname, {})
+        rows.append({
+            "Admin Unit": f"{sname} ({parent})" if parent else sname,
+            "Level": "ADM2",
+            "Hotspot Regime": item["hotspot_regime"],
+            "Overlap Status": item["overlap_status"],
+            "Drought Score": item["drought_score"],
+            "Drought Severity": item["drought_severity"],
+            "Flood Score": item["flood_score"],
+            "Flood Severity": item["flood_severity"],
+            "Confidence": f"{d_item.get('data_confidence', '-')} / {f_item.get('data_confidence', '-')}",
+            "_compound": 1 if item["is_compound_high"] else 0,
+            "_peak": item["peak_hazard_score"] if item["peak_hazard_score"] is not None else -1.0,
+            "_overlap": item["overlap_floor_score"] if item["overlap_floor_score"] is not None else -1.0,
+        })
+
+    if not rows:
+        return
+
+    rows.sort(
+        key=lambda r: (r["_compound"], r["_peak"], r["_overlap"], str(r["Admin Unit"])),
+        reverse=True,
+    )
+    for r in rows:
+        r.pop("_compound", None)
+        r.pop("_peak", None)
+        r.pop("_overlap", None)
+
+    st.subheader("4. Multi-Hazard Priority Matrix (Independent Hazard Comparison)")
+    st.caption(
+        "Ranks assessed counties (ADM1) and sub-counties (ADM2) by compound overlap and peak hazard severity "
+        "while keeping Drought and Flood scores strictly separate."
+    )
     st.dataframe(rows, use_container_width=True, hide_index=True)
-
-
 
     # Sync sector session indicators for Dashboard status badges
 
