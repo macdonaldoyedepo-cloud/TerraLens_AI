@@ -14,6 +14,9 @@ DEFAULT_SESSION_STATE: dict[str, object] = {
     "subcounty_drought_results": None,
     "subcounty_flood_results": None,
     "environmental_results": None,
+    "infrastructure_assets": None,
+    "exposure_results": None,
+    "hotspot_results": None,
 }
 
 

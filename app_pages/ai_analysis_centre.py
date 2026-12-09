@@ -1371,13 +1371,15 @@ def render_ai_analysis_centre() -> None:
 
 
 def _render_multi_hazard_priority_matrix() -> None:
-    """Side-by-side multi-hazard ranking keeping drought and flood distinct."""
+    """Side-by-side multi-hazard ranking and infrastructure exposure view."""
     from hotspot_engine import rank_multi_hazard_hotspots
+    from exposure_engine import assess_infrastructure_exposure
 
     drought_res = st.session_state.get("drought_results") or {}
     flood_res = st.session_state.get("flood_results") or {}
     sub_drought = st.session_state.get("subcounty_drought_results") or {}
     sub_flood = st.session_state.get("subcounty_flood_results") or {}
+    asset_layer = st.session_state.get("infrastructure_assets")
 
     county_ranked = rank_multi_hazard_hotspots(
         drought_res.get("county_results") or [],
@@ -1393,6 +1395,28 @@ def _render_multi_hazard_priority_matrix() -> None:
         admin_level="sub_county",
         name_keys=("sub_county", "subcounty", "name"),
     )
+
+    county_exposure = assess_infrastructure_exposure(
+        drought_res.get("county_results") or [],
+        flood_res.get("county_results") or [],
+        admin_level="county",
+        assets_source=asset_layer,
+    )
+    sub_exposure = assess_infrastructure_exposure(
+        sub_drought.get("subcounty_results") or [],
+        sub_flood.get("subcounty_results") or [],
+        admin_level="sub_county",
+        assets_source=asset_layer,
+    )
+
+    st.session_state["hotspot_results"] = {
+        "county": county_ranked,
+        "sub_county": sub_ranked,
+    }
+    st.session_state["exposure_results"] = {
+        "county": county_exposure,
+        "sub_county": sub_exposure,
+    }
 
     d_county_map = {r.get("county"): r for r in (drought_res.get("county_results") or []) if r.get("county")}
     f_county_map = {r.get("county"): r for r in (flood_res.get("county_results") or []) if r.get("county")}
@@ -1455,7 +1479,51 @@ def _render_multi_hazard_priority_matrix() -> None:
         "Ranks assessed counties (ADM1) and sub-counties (ADM2) by compound overlap and peak hazard severity "
         "while keeping Drought and Flood scores strictly separate."
     )
-    st.dataframe(rows, use_container_width=True, hide_index=True)
+
+    m1, m2, m3, m4 = st.columns(4)
+    compound_total = county_ranked["compound_hotspots_count"] + sub_ranked["compound_hotspots_count"]
+    drought_dom_total = county_ranked["drought_dominant_count"] + sub_ranked["drought_dominant_count"]
+    flood_dom_total = county_ranked["flood_dominant_count"] + sub_ranked["flood_dominant_count"]
+    insuff_total = county_ranked["insufficient_data_count"] + sub_ranked["insufficient_data_count"]
+    m1.metric("Compound Hotspots", compound_total)
+    m2.metric("Drought-Dominant", drought_dom_total)
+    m3.metric("Flood-Dominant", flood_dom_total)
+    m4.metric("Insufficient Data", insuff_total)
+
+    regimes = sorted({str(r["Hotspot Regime"]) for r in rows})
+    selected_regimes = st.multiselect(
+        "Filter by Hotspot Regime",
+        options=regimes,
+        default=regimes,
+        key="hotspot_regime_filter",
+    )
+    filtered_rows = [r for r in rows if str(r["Hotspot Regime"]) in selected_regimes] if selected_regimes else rows
+    st.dataframe(filtered_rows, use_container_width=True, hide_index=True)
+
+    exp_rows = list(county_exposure["exposure_rows"]) + list(sub_exposure["exposure_rows"])
+    if exp_rows:
+        st.subheader("5. Infrastructure & Accessibility Exposure (Roads, Health, Schools & Settlements)")
+        st.dataframe(
+            [
+                {
+                    "Priority Rank": er["priority_rank"],
+                    "Location": er["location_name"],
+                    "Level": er["admin_level"],
+                    "Hotspot Regime": er["hotspot_regime"],
+                    "Flood Corridor Access": f"{er['flood_corridor_access_score']} ({er['flood_corridor_access_tier']})"
+                    if er["flood_corridor_access_score"] is not None
+                    else "Insufficient Data",
+                    "Drought Settlement Stress": f"{er['drought_settlement_stress_score']} ({er['drought_settlement_stress_tier']})"
+                    if er["drought_settlement_stress_score"] is not None
+                    else "Insufficient Data",
+                    "Accessibility Status": er["accessibility_status"],
+                    "Asset Layer": er["asset_inventory_status"],
+                }
+                for er in exp_rows
+            ],
+            use_container_width=True,
+            hide_index=True,
+        )
 
     # Sync sector session indicators for Dashboard status badges
 
