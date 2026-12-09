@@ -42,7 +42,8 @@ from gee_engine import (
     get_county_rainfall_statistics,
     get_point_rainfall,
     get_point_land_surface_temperature,
-    get_point_spectral_indicators
+    get_point_spectral_indicators,
+    get_latest_chirps_date
 )
 # ------------------------------------------------------------
 # LOCATION IDENTIFICATION
@@ -5398,7 +5399,7 @@ elif page == "Environmental Intelligence":
         "CHIRPS Version 3 daily satellite precipitation data."
     )
 
-    _latest_chirps_str = gee_engine.get_latest_chirps_date()
+    _latest_chirps_str = get_latest_chirps_date()
     st.info(
         f"CHIRPS Version 3 currently supports rainfall analysis "
         f"through {_latest_chirps_str} in this application."
