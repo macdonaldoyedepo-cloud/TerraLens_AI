@@ -1463,6 +1463,7 @@ def _render_multi_hazard_priority_matrix() -> None:
         })
 
     if not rows:
+        st.info("Run County-Level Multi-Hazard Synthesis or Sub-County Spatial Drill-Down above to populate the Multi-Hazard Priority Matrix.")
         return
 
     rows.sort(
@@ -1490,11 +1491,18 @@ def _render_multi_hazard_priority_matrix() -> None:
     m3.metric("Flood-Dominant", flood_dom_total)
     m4.metric("Insufficient Data", insuff_total)
 
-    regimes = sorted({str(r["Hotspot Regime"]) for r in rows})
+    all_six_regimes = [
+        "Compound Hotspot",
+        "Compound Watch",
+        "Drought-Dominant",
+        "Flood-Dominant",
+        "Low / Baseline",
+        "Partial / Insufficient Data",
+    ]
     selected_regimes = st.multiselect(
         "Filter by Hotspot Regime",
-        options=regimes,
-        default=regimes,
+        options=all_six_regimes,
+        default=all_six_regimes,
         key="hotspot_regime_filter",
     )
     filtered_rows = [r for r in rows if str(r["Hotspot Regime"]) in selected_regimes] if selected_regimes else rows
