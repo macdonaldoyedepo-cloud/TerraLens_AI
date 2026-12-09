@@ -7,6 +7,7 @@ from pathlib import Path
 import ee
 
 from gee_engine import (
+    get_latest_chirps_date,
     get_kenya_admin_areas,
     get_study_area_geometry,
     mask_sentinel2_clouds,
@@ -477,6 +478,25 @@ def _batch_window_indicators_all_counties(start_iso, end_iso):
     return out
 
 
+
+
+def _clamp_end_to_latest_chirps(start_day, end_day):
+    """Clamp end_day to the latest available CHIRPS v3 date if needed."""
+    from datetime import timedelta
+    from gee_engine import get_latest_chirps_date
+    clamped_to = None
+    try:
+        latest_str = get_latest_chirps_date()
+        latest_day = date.fromisoformat(str(latest_str)[:10])
+        if end_day > latest_day:
+            candidate = max(latest_day, start_day + timedelta(days=1))
+            if candidate < end_day:
+                end_day = candidate
+                clamped_to = end_day.isoformat()
+    except Exception:
+        pass
+    return end_day, clamped_to
+
 def assess_county_drought(
     county,
     start_date,
@@ -496,6 +516,7 @@ def assess_county_drought(
     end_day = date.fromisoformat(str(end_date)[:10])
     if start_day >= end_day:
         raise ValueError("end_date must be later than start_date.")
+    end_day, chirps_clamped_to = _clamp_end_to_latest_chirps(start_day, end_day)
 
     geometry = get_study_area_geometry(county=county)
     scope_label = f"county:{county}"
@@ -620,6 +641,7 @@ def assess_county_drought(
                 "Experimental working scoring model. Insufficient valid current "
                 "or historical baseline observations to assign a drought score."
             ),
+            "chirps_clamped_to": chirps_clamped_to,
             "assessed_at_utc": datetime.now(timezone.utc).isoformat(),
         }
 
@@ -676,7 +698,8 @@ def assess_county_drought(
             "county-specific historical seasonal baselines. Land surface temperature "
             "is satellite-observed and not air temperature."
         ),
-        "assessed_at_utc": datetime.now(timezone.utc).isoformat(),
+        "chirps_clamped_to": chirps_clamped_to,
+            "assessed_at_utc": datetime.now(timezone.utc).isoformat(),
     }
 
 
@@ -775,9 +798,14 @@ def assess_multiple_counties_drought(
     mean_score = round(sum(valid_scores) / len(valid_scores), 2) if valid_scores else None
     overall_severity = _classify_severity(mean_score) if mean_score is not None else "Insufficient Data"
 
+    top_clamped = next(
+        (r.get("chirps_clamped_to") for r in results if isinstance(r, dict) and r.get("chirps_clamped_to")),
+        None,
+    )
     return {
         "start_date": str(start_date)[:10],
-        "end_date": str(end_date)[:10],
+        "end_date": top_clamped or str(end_date)[:10],
+        "chirps_clamped_to": top_clamped,
         "baseline_years": baseline_years,
         "counties_requested": total,
         "counties_assessed": len(valid_scores),

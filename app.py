@@ -946,6 +946,23 @@ def format_number(value, decimals=3):
     return f"{number:.{decimals}f}"
 
 
+
+def _render_chirps_clamp_notice(payload):
+    """Display an informational banner when an end date is clamped to the CHIRPS v3 ceiling."""
+    if not payload:
+        return
+    items = payload if isinstance(payload, list) else [payload]
+    clamped_dates = sorted({
+        str(item.get("chirps_clamped_to"))
+        for item in items
+        if isinstance(item, dict) and item.get("chirps_clamped_to")
+    })
+    if clamped_dates:
+        st.info(
+            f"Requested end date exceeded CHIRPS v3 availability; rainfall-driven assessment end date "
+            f"was clamped to {', '.join(clamped_dates)}."
+        )
+
 def show_success_message(message):
 
     st.success(message)
@@ -5381,9 +5398,10 @@ elif page == "Environmental Intelligence":
         "CHIRPS Version 3 daily satellite precipitation data."
     )
 
+    _latest_chirps_str = gee_engine.get_latest_chirps_date()
     st.info(
-        "CHIRPS Version 3 currently supports rainfall analysis "
-        "through 30 September 2026 in this application."
+        f"CHIRPS Version 3 currently supports rainfall analysis "
+        f"through {_latest_chirps_str} in this application."
     )
 
     rainfall_col1, rainfall_col2 = st.columns(2)

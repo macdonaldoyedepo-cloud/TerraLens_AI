@@ -82,6 +82,7 @@ def _store_cached_flood(key, payload):
 import ee
 
 from gee_engine import (
+    get_latest_chirps_date,
     get_kenya_counties,
     get_kenya_county_names,
     get_study_area_geometry,
@@ -157,6 +158,25 @@ def _safe_stat(image, band_name, geometry, scale, reducer="mean"):
         return None
 
 
+
+
+def _clamp_end_to_latest_chirps(start_day, end_day):
+    """Clamp end_day to the latest available CHIRPS v3 date if needed."""
+    from datetime import timedelta
+    from gee_engine import get_latest_chirps_date
+    clamped_to = None
+    try:
+        latest_str = get_latest_chirps_date()
+        latest_day = date.fromisoformat(str(latest_str)[:10])
+        if end_day > latest_day:
+            candidate = max(latest_day, start_day + timedelta(days=1))
+            if candidate < end_day:
+                end_day = candidate
+                clamped_to = end_day.isoformat()
+    except Exception:
+        pass
+    return end_day, clamped_to
+
 def assess_area_flood(
     county=None,
     sub_county=None,
@@ -173,6 +193,7 @@ def assess_area_flood(
     end_day = date.fromisoformat(str(end_date)[:10])
     if start_day >= end_day:
         raise ValueError("end_date must be later than start_date.")
+    end_day, chirps_clamped_to = _clamp_end_to_latest_chirps(start_day, end_day)
 
     start_iso = start_day.isoformat()
     end_iso = end_day.isoformat()
@@ -292,6 +313,7 @@ def assess_area_flood(
                 "and Sentinel-1 SAR outside JRC >=50% permanent water. Requires validation against "
                 "historical flood footprints and river gauge/exposure layers."
             ),
+            "chirps_clamped_to": chirps_clamped_to,
             "assessed_at_utc": datetime.now(timezone.utc).isoformat(),
         }
         _store_cached_flood(cache_key, _insuff_payload)
@@ -366,7 +388,8 @@ def assess_area_flood(
             "and Sentinel-1 SAR outside JRC >=50% permanent water. Requires validation against "
             "historical flood footprints and river gauge/exposure layers."
         ),
-        "assessed_at_utc": datetime.now(timezone.utc).isoformat(),
+        "chirps_clamped_to": chirps_clamped_to,
+            "assessed_at_utc": datetime.now(timezone.utc).isoformat(),
     }
     _store_cached_flood(cache_key, _assessed_payload)
     return _assessed_payload
@@ -505,7 +528,8 @@ def assess_multiple_counties_flood(
     county_list = list(counties) if counties else get_kenya_county_names()
     total = len(county_list)
     start_iso = str(start_date)[:10]
-    end_iso = str(end_date)[:10]
+    raw_end_iso = str(end_date)[:10]
+    end_iso, chirps_clamped_to = _clamp_end_to_latest_chirps(start_iso, raw_end_iso)
     results = []
 
     batched_stats = {}
@@ -584,6 +608,7 @@ def assess_multiple_counties_flood(
                             "Experimental working flood model combining CHIRPS v3 rainfall, SRTM terrain, "
                             "and Sentinel-1 SAR outside JRC >=50% permanent water."
                         ),
+                        "chirps_clamped_to": chirps_clamped_to,
                         "assessed_at_utc": datetime.now(timezone.utc).isoformat(),
                     }
                 else:
@@ -633,6 +658,7 @@ def assess_multiple_counties_flood(
                             "Experimental working flood model combining CHIRPS v3 rainfall, SRTM terrain, "
                             "and Sentinel-1 SAR outside JRC >=50% permanent water."
                         ),
+                        "chirps_clamped_to": chirps_clamped_to,
                         "assessed_at_utc": datetime.now(timezone.utc).isoformat(),
                     }
             else:
@@ -653,6 +679,7 @@ def assess_multiple_counties_flood(
                 "alerts": [f"Flood assessment failed for {cname}: {err}"],
                 "recommended_actions": ["Retry after checking Earth Engine connectivity and date range."],
                 "methodology_note": "Experimental working flood model.",
+                "chirps_clamped_to": chirps_clamped_to,
                 "assessed_at_utc": datetime.now(timezone.utc).isoformat(),
             }
         results.append(res)
@@ -665,8 +692,9 @@ def assess_multiple_counties_flood(
         else None
     )
     return {
-        "start_date": str(start_date)[:10],
-        "end_date": str(end_date)[:10],
+        "start_date": start_iso,
+        "end_date": end_iso,
+        "chirps_clamped_to": chirps_clamped_to,
         "counties_requested": total,
         "counties_assessed": len(assessed),
         "counties_insufficient": total - len(assessed),
