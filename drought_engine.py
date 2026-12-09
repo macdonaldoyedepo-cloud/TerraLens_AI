@@ -482,20 +482,28 @@ def _batch_window_indicators_all_counties(start_iso, end_iso):
 
 def _clamp_end_to_latest_chirps(start_day, end_day):
     """Clamp end_day to the latest available CHIRPS v3 date if needed."""
-    from datetime import timedelta
+    from datetime import date as _date, timedelta
     from gee_engine import get_latest_chirps_date
+
+    def _to_date(val):
+        if isinstance(val, _date):
+            return val
+        return _date.fromisoformat(str(val)[:10])
+
+    s_day = _to_date(start_day)
+    e_day = _to_date(end_day)
     clamped_to = None
     try:
         latest_str = get_latest_chirps_date()
-        latest_day = date.fromisoformat(str(latest_str)[:10])
-        if end_day > latest_day:
-            candidate = max(latest_day, start_day + timedelta(days=1))
-            if candidate < end_day:
-                end_day = candidate
-                clamped_to = end_day.isoformat()
+        latest_day = _date.fromisoformat(str(latest_str)[:10])
+        if e_day > latest_day:
+            candidate = max(latest_day, s_day + timedelta(days=1))
+            if candidate < e_day:
+                e_day = candidate
+                clamped_to = e_day.isoformat()
     except Exception:
         pass
-    return end_day, clamped_to
+    return e_day, clamped_to
 
 def assess_county_drought(
     county,
