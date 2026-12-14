@@ -157,7 +157,7 @@ def _build_printable_html(md_body: str) -> str:
     _sep = NL if isinstance(NL, str) else "\n"
     body_html = _sep.join(html_blocks)
 
-    return ("\n".join((
+    return (
 
         "<!DOCTYPE html><html><head><meta charset=\"utf-8\">"
 
@@ -189,9 +189,9 @@ def _build_printable_html(md_body: str) -> str:
 
         f"<header><h1>TerraLens AI v2.1 — Kenya Multi-Hazard Executive Briefing</h1><div class=\"meta\">Generated: {stamp} | Google Earth Engine (Sentinel-1/2, Landsat 8/9, CHIRPS v3, SRTM, JRC GSW)</div></header>"
 
-        f'<div style="background:#ffffff;color:#0f172a;padding:24px 28px;border-radius:12px;font-family:\'Segoe UI\',Inter,Arial,sans-serif;line-height:1.6;">{body_html}</div></body></html>'
+        f'<div class="report-card" style="background:#ffffff !important;color:#0f172a !important;padding:22px 26px;border-radius:10px;border:1px solid #cbd5e1;">{body_html}</div></body></html>'
 
-    )))
+    )
 
 
 
