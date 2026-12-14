@@ -1499,11 +1499,15 @@ def _render_multi_hazard_priority_matrix() -> None:
         "Low / Baseline",
         "Partial / Insufficient Data",
     ]
+    if "hotspot_regime_filter" in st.session_state:
+        existing_sel = [v for v in st.session_state["hotspot_regime_filter"] if v in all_six_regimes]
+        if not existing_sel and len(st.session_state["hotspot_regime_filter"]) > 0:
+            st.session_state["hotspot_regime_filter"] = list(all_six_regimes)
     selected_regimes = st.multiselect(
         "Filter by Hotspot Regime",
         options=all_six_regimes,
         default=all_six_regimes,
-        key="hotspot_regime_filter",
+        key="hotspot_regime_filter_v21",
     )
     filtered_rows = [r for r in rows if str(r["Hotspot Regime"]) in selected_regimes] if selected_regimes else rows
     st.dataframe(filtered_rows, use_container_width=True, hide_index=True)
