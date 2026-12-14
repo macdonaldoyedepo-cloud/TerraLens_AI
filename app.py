@@ -1911,6 +1911,35 @@ def _geojson_bounds(geojson_obj):
         return None
     return [[min(lats), min(lons)], [max(lats), max(lons)]]
 
+@st.cache_data(ttl=1800, show_spinner=False)
+def _cached_env_analysis(latitude, longitude, start_date, end_date, county, cloud_percentage=30):
+    indices = analyze_sentinel2_indices(
+        latitude=latitude,
+        longitude=longitude,
+        start_date=start_date,
+        end_date=end_date,
+        county=county,
+        cloud_percentage=cloud_percentage,
+    )
+    layers = get_sentinel2_map_layers(
+        latitude=latitude,
+        longitude=longitude,
+        start_date=start_date,
+        end_date=end_date,
+        county=county,
+        cloud_percentage=cloud_percentage,
+    )
+    if layers.get("image_count", 0) == 0:
+        return indices, layers, None
+    temp = get_land_surface_temperature(
+        latitude=latitude,
+        longitude=longitude,
+        start_date=start_date,
+        end_date=end_date,
+        county=county,
+    )
+    return indices, layers, temp
+
 if page == "Dashboard":
 
     # --------------------------------------------------------
@@ -5024,26 +5053,16 @@ elif page == "Environmental Intelligence":
             try:
 
                 with st.spinner(
-                    "Analysing vegetation and surface indicators..."
+                    "Analysing Sentinel-2 indicators and Landsat surface temperature..."
                 ):
-
-                     environmental_indices = analyze_sentinel2_indices(
-    latitude=selected_latitude,
-    longitude=selected_longitude,
-    start_date=start_string,
-    end_date=gee_end_string,
-    county=selected_county,
-    cloud_percentage=30
-)
-
-                environmental_layers = get_sentinel2_map_layers(
-    latitude=selected_latitude,
-    longitude=selected_longitude,
-    start_date=start_string,
-    end_date=gee_end_string,
-    county=selected_county,
-    cloud_percentage=30
-)
+                    environmental_indices, environmental_layers, temperature_results = _cached_env_analysis(
+                        selected_latitude,
+                        selected_longitude,
+                        start_string,
+                        gee_end_string,
+                        selected_county,
+                        30,
+                    )
 
                 if environmental_layers.get("image_count", 0) == 0:
 
@@ -5053,22 +5072,6 @@ elif page == "Environmental Intelligence":
                     )
 
                 else:
-
-                    # ----------------------------------------
-                    # 6. LAND SURFACE TEMPERATURE
-                    # ----------------------------------------
-
-                    with st.spinner(
-                        "Calculating land surface temperature..."
-                    ):
-
-                         temperature_results = get_land_surface_temperature(
-    latitude=selected_latitude,
-    longitude=selected_longitude,
-    start_date=start_string,
-    end_date=gee_end_string,
-    county=selected_county
-)
 
                     # ----------------------------------------
                     # 7. SAVE ENVIRONMENTAL RESULTS
