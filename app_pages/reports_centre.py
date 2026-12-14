@@ -74,7 +74,7 @@ def _build_printable_html(md_body: str) -> str:
 
     stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
 
-    lines = md_body.splitlines()
+    lines = str(md_body or "").splitlines()
 
     html_blocks: list[str] = []
 
