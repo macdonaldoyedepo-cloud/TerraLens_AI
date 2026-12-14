@@ -417,7 +417,7 @@ def generate_gemini_response(prompt):
 
 APP_NAME = "TerraLens AI"
 
-APP_VERSION = "2.0"
+APP_VERSION = "2.1"
 
 COUNTRY_NAME = "Kenya"
 
