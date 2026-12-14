@@ -59,10 +59,11 @@ def _md_table(rows: list[dict]) -> str:
 
 
 
-def _inline_md_html(raw: str) -> str:
+def _inline_md_html(raw: object) -> str:
     import html as _std_html
-    escaped = _std_html.escape(raw)
-    return re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", escaped)
+    import re as _std_re
+    escaped = _std_html.escape(str(raw if raw is not None else ""))
+    return _std_re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", escaped)
 
 def _build_printable_html(md_body: str) -> str:
 
@@ -144,7 +145,8 @@ def _build_printable_html(md_body: str) -> str:
 
         html_blocks.append("</tbody></table>")
 
-    body_html = NL.join(html_blocks)
+    _sep = NL if isinstance(NL, str) else "\n"
+    body_html = _sep.join(html_blocks)
 
     return (
 
