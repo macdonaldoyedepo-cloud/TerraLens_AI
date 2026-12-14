@@ -1562,5 +1562,4 @@ def _render_multi_hazard_priority_matrix() -> None:
 
 
 
-    _render_multi_hazard_priority_matrix()
 
