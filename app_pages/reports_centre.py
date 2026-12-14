@@ -60,7 +60,8 @@ def _md_table(rows: list[dict]) -> str:
 
 
 def _inline_md_html(raw: str) -> str:
-    escaped = _html.escape(raw)
+    import html as _std_html
+    escaped = _std_html.escape(raw)
     return re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", escaped)
 
 def _build_printable_html(md_body: str) -> str:
