@@ -1,3 +1,4 @@
+import math
 import hashlib
 import json
 import os
@@ -579,6 +580,7 @@ def assess_county_drought(
     sub_scores = {}
     anomalies = {
         "rainfall_pct_anomaly": None,
+        "rainfall_spi_z": None,
         "ndvi_anomaly": None,
         "lst_anomaly_celsius": None,
     }
@@ -587,6 +589,12 @@ def assess_county_drought(
         rain_pct = ((current["rainfall_mm"] - baseline_rain) / baseline_rain) * 100.0
         anomalies["rainfall_pct_anomaly"] = round(rain_pct, 2)
         sub_scores["rainfall"] = _clamp((-rain_pct / 60.0) * 100.0)
+        if len(hist_rain) >= 3:
+            mean_r = sum(hist_rain) / len(hist_rain)
+            var_r = sum((x - mean_r) ** 2 for x in hist_rain) / (len(hist_rain) - 1)
+            std_r = math.sqrt(var_r) if var_r > 0 else 0.0
+            if std_r > 0:
+                anomalies["rainfall_spi_z"] = round((current["rainfall_mm"] - mean_r) / std_r, 3)
 
     if current["ndvi"] is not None and baseline_ndvi is not None:
         ndvi_diff = current["ndvi"] - baseline_ndvi
@@ -649,6 +657,22 @@ def assess_county_drought(
                 "Experimental working scoring model. Insufficient valid current "
                 "or historical baseline observations to assign a drought score."
             ),
+            "missing_indicators": [k for k in ("rainfall", "ndvi", "lst") if k not in sub_scores],
+            "data_transparency": {
+                "datasets": {
+                    "rainfall": "UCSB-CHC/CHIRPS/V3/DAILY_SAT",
+                    "ndvi": "COPERNICUS/S2_SR_HARMONIZED",
+                    "lst": ["LANDSAT/LC08/C02/T1_L2", "LANDSAT/LC09/C02/T1_L2"],
+                },
+                "scales_meters": {"rainfall": 5566, "ndvi": 100, "lst": 100},
+                "baseline_years_requested": baseline_years,
+                "min_baseline_years_required": min_baseline_years,
+                "validation_status": "insufficient_data",
+                "limitations": [
+                    "Satellite LST measures surface skin temperature, not near-surface air temperature.",
+                    "Missing or cloud-filtered observations are excluded rather than imputed as zero risk.",
+                ],
+            },
             "chirps_clamped_to": chirps_clamped_to,
             "assessed_at_utc": datetime.now(timezone.utc).isoformat(),
         }
@@ -701,6 +725,22 @@ def assess_county_drought(
         },
         "alerts": alerts,
         "recommended_actions": actions,
+        "missing_indicators": [k for k in ("rainfall", "ndvi", "lst") if k not in sub_scores],
+        "data_transparency": {
+            "datasets": {
+                "rainfall": "UCSB-CHC/CHIRPS/V3/DAILY_SAT",
+                "ndvi": "COPERNICUS/S2_SR_HARMONIZED",
+                "lst": ["LANDSAT/LC08/C02/T1_L2", "LANDSAT/LC09/C02/T1_L2"],
+            },
+            "scales_meters": {"rainfall": 5566, "ndvi": 100, "lst": 100},
+            "baseline_years_requested": baseline_years,
+            "min_baseline_years_required": min_baseline_years,
+            "validation_status": "screening_baseline_comparison",
+            "limitations": [
+                "Satellite LST measures surface skin temperature, not near-surface air temperature.",
+                "Standardized rainfall anomaly (rainfall_spi_z) requires at least 3 historical baseline years with non-zero variance.",
+            ],
+        },
         "methodology_note": (
             "Experimental working model comparing current observations against "
             "county-specific historical seasonal baselines. Land surface temperature "

@@ -316,6 +316,22 @@ def assess_area_flood(
             "recommended_actions": [
                 "Expand the date range or verify Sentinel-1/CHIRPS availability for the selected area before acting on flood alerts."
             ],
+            "missing_indicators": [k for k in ("rainfall", "terrain", "sar_water") if k not in sub_scores],
+            "data_transparency": {
+                "datasets": {
+                    "rainfall": RAINFALL_DATASET,
+                    "terrain": DEM_DATASET,
+                    "sar": SENTINEL1_DATASET,
+                    "permanent_water_mask": GSW_DATASET,
+                },
+                "scales_meters": {"rainfall": 5500, "terrain": 90, "sar_water": 30},
+                "thresholds": {
+                    "heavy_rain_mm": heavy_rain_threshold_mm,
+                    "sar_water_db": sar_water_db_threshold,
+                    "permanent_water_occurrence_pct": 50,
+                },
+                "validation_status": "insufficient_data",
+            },
             "methodology_note": (
                 "Experimental working flood model combining CHIRPS v3 rainfall, SRTM terrain, "
                 "and Sentinel-1 SAR outside JRC >=50% permanent water. Requires validation against "
@@ -391,6 +407,29 @@ def assess_area_flood(
         },
         "alerts": alerts,
         "recommended_actions": actions,
+        "missing_indicators": [k for k in ("rainfall", "terrain", "sar_water") if k not in sub_scores],
+        "data_transparency": {
+            "datasets": {
+                "rainfall": RAINFALL_DATASET,
+                "terrain": DEM_DATASET,
+                "sar": SENTINEL1_DATASET,
+                "permanent_water_mask": GSW_DATASET,
+            },
+            "scales_meters": {"rainfall": 5500, "terrain": 90, "sar_water": 30},
+            "thresholds": {
+                "heavy_rain_mm": heavy_rain_threshold_mm,
+                "sar_water_db": sar_water_db_threshold,
+                "permanent_water_occurrence_pct": 50,
+            },
+            "validation": {
+                "status": "unvalidated_screening",
+                "precision": None,
+                "recall": None,
+                "f1_score": None,
+                "confusion_matrix": None,
+                "spatial_agreement": None,
+            },
+        },
         "methodology_note": (
             "Experimental working flood model combining CHIRPS v3 rainfall, SRTM terrain, "
             "and Sentinel-1 SAR outside JRC >=50% permanent water. Requires validation against "
