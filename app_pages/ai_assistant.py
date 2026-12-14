@@ -260,7 +260,7 @@ def render_ai_assistant(generate_fn) -> None:
             st.markdown(prompt_to_run)
 
         grounded_prompt = (
-            "You are TerraLens AI Assistant for Kenya (TerraLens AI v2.0). "
+            "You are TerraLens AI Assistant for Kenya (TerraLens AI v2.1). "
             "Answer using ONLY the live session data provided below when citing scores, rainfall, NDVI, "
             "SAR water extent, elevation, slope, LST, or classifications. "
             "Never invent numbers or claim an analysis was run if it is absent from the context. "
