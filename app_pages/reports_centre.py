@@ -3,6 +3,7 @@
 
 
 from __future__ import annotations
+import re
 
 
 
@@ -58,6 +59,10 @@ def _md_table(rows: list[dict]) -> str:
 
 
 
+def _inline_md_html(raw: str) -> str:
+    escaped = _html.escape(raw)
+    return re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", escaped)
+
 def _build_printable_html(md_body: str) -> str:
 
     """Render a styled, print-ready HTML executive briefing with KPI banner and clean typography."""
@@ -98,13 +103,13 @@ def _build_printable_html(md_body: str) -> str:
 
             if not in_table:
 
-                html_blocks.append("<table><thead><tr>" + "".join(f"<th>{_html.escape(c)}</th>" for c in cells) + "</tr></thead><tbody>")
+                html_blocks.append("<table><thead><tr>" + "".join(f"<th>{_inline_md_html(c)}</th>" for c in cells) + "</tr></thead><tbody>")
 
                 in_table = True
 
             else:
 
-                html_blocks.append("<tr>" + "".join(f"<td>{_html.escape(c)}</td>" for c in cells) + "</tr>")
+                html_blocks.append("<tr>" + "".join(f"<td>{_inline_md_html(c)}</td>" for c in cells) + "</tr>")
 
             continue
 
@@ -116,23 +121,23 @@ def _build_printable_html(md_body: str) -> str:
 
         if line.startswith("### "):
 
-            html_blocks.append(f"<h3>{_html.escape(line[4:])}</h3>")
+            html_blocks.append(f"<h3>{_inline_md_html(line[4:])}</h3>")
 
         elif line.startswith("## "):
 
-            html_blocks.append(f"<h2>{_html.escape(line[3:])}</h2>")
+            html_blocks.append(f"<h2>{_inline_md_html(line[3:])}</h2>")
 
         elif line.startswith("# "):
 
-            html_blocks.append(f"<h1>{_html.escape(line[2:])}</h1>")
+            html_blocks.append(f"<h1>{_inline_md_html(line[2:])}</h1>")
 
         elif line.startswith(("- ", "* ")):
 
-            html_blocks.append(f"<li>{_html.escape(line[2:])}</li>")
+            html_blocks.append(f"<li>{_inline_md_html(line[2:])}</li>")
 
         else:
 
-            html_blocks.append(f"<p>{_html.escape(line)}</p>")
+            html_blocks.append(f"<p>{_inline_md_html(line)}</p>")
 
     if in_table:
 
@@ -144,35 +149,35 @@ def _build_printable_html(md_body: str) -> str:
 
         "<!DOCTYPE html><html><head><meta charset=\"utf-8\">"
 
-        "<title>TerraLens AI v2.0 — Kenya Geospatial Intelligence Briefing</title>"
+        "<title>TerraLens AI v2.1 — Kenya Geospatial Intelligence Briefing</title>"
 
         "<style>"
 
-        "body{font-family:'Segoe UI',Arial,sans-serif;max-width:960px;margin:28px auto;padding:0 24px;color:#0f172a;line-height:1.55;}"
+        "html,body{background:#ffffff !important;color:#0f172a !important;margin:0;padding:0;}body{font-family:'Segoe UI',Inter,Arial,sans-serif;max-width:980px;margin:16px auto;padding:24px 28px;border-radius:12px;box-shadow:0 4px 20px rgba(15,23,42,0.12);line-height:1.6;font-size:14px;}",
 
-        "header{background:linear-gradient(135deg,#0f766e,#115e59);color:#fff;padding:20px 24px;border-radius:10px;margin-bottom:24px;}"
+        "header{background:linear-gradient(135deg,#0f766e,#115e59);color:#ffffff !important;padding:20px 24px;border-radius:10px;margin-bottom:24px;}",
 
-        "header h1{margin:0;font-size:22px;color:#fff;} header .meta{font-size:12.5px;opacity:0.9;margin-top:6px;}"
+        "header h1{margin:0;font-size:22px;font-weight:700;color:#ffffff !important;} header .meta{font-size:12.5px;color:#ecfdf5 !important;margin-top:6px;}h1,h2,h3,p,li,strong{color:#0f172a;}h1{font-size:20px;font-weight:700;margin:18px 0 10px;}",
 
-        "h2{color:#0f766e;border-bottom:2px solid #ccfbf1;padding-bottom:4px;margin-top:24px;font-size:18px;}"
+        "h2{color:#0f766e !important;border-bottom:2px solid #99f6e4;padding-bottom:5px;margin-top:26px;font-size:17px;font-weight:700;}",
 
-        "h3{color:#1e293b;margin-top:16px;font-size:15px;}"
+        "h3{color:#1e293b !important;margin-top:16px;font-size:15px;font-weight:700;}",
 
-        "table{width:100%;border-collapse:collapse;margin:14px 0;font-size:13px;}"
+        "table{width:100%;border-collapse:collapse;margin:14px 0;font-size:13px;background:#ffffff !important;}",
 
-        "th{background:#f0fdfa;color:#0f766e;text-align:left;padding:8px 10px;border:1px solid #cbd5e1;}"
+        "th{background:#0f766e !important;color:#ffffff !important;font-weight:600;text-align:left;padding:9px 10px;border:1px solid #0f766e;}",
 
-        "td{padding:7px 10px;border:1px solid #e2e8f0;} tr:nth-child(even){background:#f8fafc;}"
+        "td{padding:8px 10px;border:1px solid #cbd5e1;color:#0f172a !important;}tbody tr:nth-child(odd){background:#ffffff !important;}tbody tr:nth-child(even){background:#f1f5f9 !important;}",
 
-        "li{margin:4px 0 4px 18px;} p{margin:8px 0;}"
+        "li{margin:5px 0 5px 20px;color:#1e293b !important;} p{margin:8px 0;color:#1e293b !important;}",
 
         "@media print{body{margin:10px;} header{-webkit-print-color-adjust:exact;print-color-adjust:exact;}}"
 
         "</style></head><body>"
 
-        f"<header><h1>TerraLens AI v2.0 — Kenya Multi-Hazard Executive Briefing</h1><div class=\"meta\">Generated: {stamp} | Google Earth Engine (Sentinel-1/2, Landsat 8/9, CHIRPS v3, SRTM, JRC GSW)</div></header>"
+        f"<header><h1>TerraLens AI v2.1 — Kenya Multi-Hazard Executive Briefing</h1><div class=\"meta\">Generated: {stamp} | Google Earth Engine (Sentinel-1/2, Landsat 8/9, CHIRPS v3, SRTM, JRC GSW)</div></header>"
 
-        f"{body_html}</body></html>"
+        f'<div style="background:#ffffff;color:#0f172a;padding:24px 28px;border-radius:12px;font-family:\'Segoe UI\',Inter,Arial,sans-serif;line-height:1.6;">{body_html}</div></body></html>'
 
     )
 
