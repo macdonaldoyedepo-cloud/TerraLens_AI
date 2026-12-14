@@ -542,6 +542,12 @@ def assess_county_drought(
     baseline_windows = _build_baseline_windows(
         start_day, end_day, baseline_years=baseline_years
     )
+    baseline_start = baseline_windows[-1][0] if baseline_windows else None
+    baseline_end = baseline_windows[0][1] if baseline_windows else None
+    expected_chirps_days = max(1, (end_day - start_day).days)
+    chirps_coverage_pct = round(
+        min(100.0, ((current.get("chirps_observations") or 0) / expected_chirps_days) * 100.0), 1
+    )
     hist_rain, hist_ndvi, hist_lst = [], [], []
 
     prefetched_map = _prefetched_baseline_rain or {}
@@ -618,6 +624,8 @@ def assess_county_drought(
 
     baseline_summary = {
         "baseline_years_requested": baseline_years,
+        "baseline_start": baseline_start,
+        "baseline_end": baseline_end,
         "rainfall_mm": round(baseline_rain, 2) if baseline_rain is not None else None,
         "rainfall_valid_years": len(hist_rain),
         "ndvi": round(baseline_ndvi, 4) if baseline_ndvi is not None else None,
@@ -629,6 +637,8 @@ def assess_county_drought(
     current_summary = {
         "rainfall_mm": round(current["rainfall_mm"], 2) if current["rainfall_mm"] is not None else None,
         "chirps_observations": current["chirps_observations"],
+        "expected_chirps_days": expected_chirps_days,
+        "chirps_coverage_pct": chirps_coverage_pct,
         "ndvi": round(current["ndvi"], 4) if current["ndvi"] is not None else None,
         "s2_scenes": current["s2_scenes"],
         "lst_celsius": round(current["lst_celsius"], 2) if current["lst_celsius"] is not None else None,
@@ -666,12 +676,40 @@ def assess_county_drought(
                 },
                 "scales_meters": {"rainfall": 5566, "ndvi": 100, "lst": 100},
                 "baseline_years_requested": baseline_years,
+                "baseline_start": baseline_start,
+                "baseline_end": baseline_end,
                 "min_baseline_years_required": min_baseline_years,
+                "coverage": {
+                    "chirps_observations": current["chirps_observations"],
+                    "expected_chirps_days": expected_chirps_days,
+                    "chirps_coverage_pct": chirps_coverage_pct,
+                    "s2_scenes": current["s2_scenes"],
+                    "landsat_scenes": current["landsat_scenes"],
+                },
                 "validation_status": "insufficient_data",
                 "limitations": [
                     "Satellite LST measures surface skin temperature, not near-surface air temperature.",
                     "Missing or cloud-filtered observations are excluded rather than imputed as zero risk.",
                 ],
+                "provenance": {
+                    "sources": {
+                        "rainfall": "UCSB-CHC/CHIRPS/V3/DAILY_SAT",
+                        "ndvi": "COPERNICUS/S2_SR_HARMONIZED",
+                        "lst": ["LANDSAT/LC08/C02/T1_L2", "LANDSAT/LC09/C02/T1_L2"],
+                    },
+                    "window": {"start_date": start_day.isoformat(), "end_date": end_day.isoformat(), "clamped_to": chirps_clamped_to},
+                    "resolutions_m": {"rainfall": 5566, "ndvi": 100, "lst": 100},
+                    "observations": {
+                        "chirps": current["chirps_observations"],
+                        "s2_scenes": current["s2_scenes"],
+                        "landsat_scenes": current["landsat_scenes"],
+                    },
+                    "coverage": {"chirps_pct": chirps_coverage_pct, "expected_chirps_days": expected_chirps_days},
+                    "limitations": [
+                        "Satellite LST measures surface skin temperature, not near-surface air temperature.",
+                        "Missing or cloud-filtered observations are excluded rather than imputed as zero risk.",
+                    ],
+                },
             },
             "chirps_clamped_to": chirps_clamped_to,
             "assessed_at_utc": datetime.now(timezone.utc).isoformat(),
@@ -734,12 +772,40 @@ def assess_county_drought(
             },
             "scales_meters": {"rainfall": 5566, "ndvi": 100, "lst": 100},
             "baseline_years_requested": baseline_years,
+            "baseline_start": baseline_start,
+            "baseline_end": baseline_end,
             "min_baseline_years_required": min_baseline_years,
+            "coverage": {
+                "chirps_observations": current["chirps_observations"],
+                "expected_chirps_days": expected_chirps_days,
+                "chirps_coverage_pct": chirps_coverage_pct,
+                "s2_scenes": current["s2_scenes"],
+                "landsat_scenes": current["landsat_scenes"],
+            },
             "validation_status": "screening_baseline_comparison",
             "limitations": [
                 "Satellite LST measures surface skin temperature, not near-surface air temperature.",
                 "Standardized rainfall anomaly (rainfall_spi_z) requires at least 3 historical baseline years with non-zero variance.",
             ],
+            "provenance": {
+                "sources": {
+                    "rainfall": "UCSB-CHC/CHIRPS/V3/DAILY_SAT",
+                    "ndvi": "COPERNICUS/S2_SR_HARMONIZED",
+                    "lst": ["LANDSAT/LC08/C02/T1_L2", "LANDSAT/LC09/C02/T1_L2"],
+                },
+                "window": {"start_date": start_day.isoformat(), "end_date": end_day.isoformat(), "clamped_to": chirps_clamped_to},
+                "resolutions_m": {"rainfall": 5566, "ndvi": 100, "lst": 100},
+                "observations": {
+                    "chirps": current["chirps_observations"],
+                    "s2_scenes": current["s2_scenes"],
+                    "landsat_scenes": current["landsat_scenes"],
+                },
+                "coverage": {"chirps_pct": chirps_coverage_pct, "expected_chirps_days": expected_chirps_days},
+                "limitations": [
+                    "Satellite LST measures surface skin temperature, not near-surface air temperature.",
+                    "Standardized rainfall anomaly (rainfall_spi_z) requires at least 3 historical baseline years with non-zero variance.",
+                ],
+            },
         },
         "methodology_note": (
             "Experimental working model comparing current observations against "
