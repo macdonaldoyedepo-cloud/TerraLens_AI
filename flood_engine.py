@@ -308,8 +308,11 @@ def assess_area_flood(
             "indicators": {
                 "rainfall_mm": round(rain_mm, 2) if rain_mm is not None else None,
                 "chirps_observations": chirps_obs,
+                "expected_chirps_days": max(1, (end_day - start_day).days),
+                "chirps_coverage_pct": round(min(100.0, (chirps_obs / max(1, (end_day - start_day).days)) * 100.0), 1),
                 "mean_elevation_m": round(mean_elev_m, 1) if mean_elev_m is not None else None,
                 "mean_slope_deg": round(mean_slope_deg, 2) if mean_slope_deg is not None else None,
+                "low_slope_pooling_prone": bool(mean_slope_deg is not None and mean_slope_deg < 5.0),
                 "sar_water_pct": sar_water_pct,
                 "s1_scenes": s1_scenes,
             },
@@ -351,6 +354,14 @@ def assess_area_flood(
         }
         _store_cached_flood(cache_key, _insuff_payload)
         return _insuff_payload
+
+    expected_chirps_days = max(1, (end_day - start_day).days)
+    chirps_coverage_pct = round(min(100.0, (chirps_obs / expected_chirps_days) * 100.0), 1)
+    low_slope_pooling_prone = bool(mean_slope_deg is not None and mean_slope_deg < 5.0)
+    flood_limitations = [
+        "Low SAR backscatter in arid terrain (bare sand, salt flats, radar shadow) can mimic water without heavy rainfall.",
+        "Requires ground truth, flood extents, or river gauge records for formal validation.",
+    ]
 
     weight_sum = sum(EXPERIMENTAL_FLOOD_WEIGHTS[k] for k in sub_scores)
     weighted = sum(
@@ -403,8 +414,11 @@ def assess_area_flood(
         "indicators": {
             "rainfall_mm": round(rain_mm, 2) if rain_mm is not None else None,
             "chirps_observations": chirps_obs,
+            "expected_chirps_days": expected_chirps_days,
+            "chirps_coverage_pct": chirps_coverage_pct,
             "mean_elevation_m": round(mean_elev_m, 1) if mean_elev_m is not None else None,
             "mean_slope_deg": round(mean_slope_deg, 2) if mean_slope_deg is not None else None,
+            "low_slope_pooling_prone": low_slope_pooling_prone,
             "sar_water_pct": sar_water_pct,
             "s1_scenes": s1_scenes,
         },
@@ -430,6 +444,13 @@ def assess_area_flood(
                 "sar_water_db": sar_water_db_threshold,
                 "permanent_water_occurrence_pct": 50,
             },
+            "coverage": {
+                "chirps_observations": chirps_obs,
+                "expected_chirps_days": expected_chirps_days,
+                "chirps_coverage_pct": chirps_coverage_pct,
+                "s1_scenes": s1_scenes,
+            },
+            "limitations": flood_limitations,
             "validation": {
                 "status": "unvalidated_screening",
                 "precision": None,
@@ -437,6 +458,19 @@ def assess_area_flood(
                 "f1_score": None,
                 "confusion_matrix": None,
                 "spatial_agreement": None,
+            },
+            "provenance": {
+                "sources": {
+                    "rainfall": RAINFALL_DATASET,
+                    "terrain": DEM_DATASET,
+                    "sar": SENTINEL1_DATASET,
+                    "permanent_water_mask": GSW_DATASET,
+                },
+                "window": {"start_date": start_iso, "end_date": end_iso, "clamped_to": chirps_clamped_to},
+                "resolutions_m": {"rainfall": 5566, "terrain": 90, "sar_water": 30},
+                "observations": {"chirps": chirps_obs, "s1_scenes": s1_scenes},
+                "coverage": {"chirps_pct": chirps_coverage_pct, "expected_chirps_days": expected_chirps_days},
+                "limitations": flood_limitations,
             },
         },
         "methodology_note": (
