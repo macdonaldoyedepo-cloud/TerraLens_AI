@@ -743,6 +743,15 @@ def render_reports_centre() -> None:
 
 
 
+    md_parts.extend(
+        [
+            "## Data Provenance, Coverage & Limitations" + NL + NL,
+            "- **Primary Satellite Sources:** CHIRPS v3 Daily (`UCSB-CHC/CHIRPS/V3/DAILY_SAT`, ~5566 m), Sentinel-2 SR (`COPERNICUS/S2_SR_HARMONIZED`, 100 m reducer scale), Landsat 8/9 Collection 2 (`LANDSAT/LC08/C02/T1_L2`, `LANDSAT/LC09/C02/T1_L2`, 100 m reducer scale), Sentinel-1 SAR IW VV (30 m), SRTM DEM (90 m), and JRC Global Surface Water (>=50% permanent water mask)." + NL,
+            "- **Coverage & Missing Data:** Observation counts and CHIRPS coverage ratios are reported per assessment window; missing or cloud-filtered observations are excluded rather than zero-padded." + NL,
+            "- **Key Limitations:** Satellite Land Surface Temperature measures surface skin temperature rather than near-surface air temperature; standardized rainfall anomaly (SPI z-score) requires sufficient historical baseline years; SAR flood screening requires validation against flood extents, ground truth, or river gauges." + NL + NL,
+        ]
+    )
+
     full_json_payload = {
 
         "generated_at": generated_at,
