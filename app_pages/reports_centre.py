@@ -157,7 +157,7 @@ def _build_printable_html(md_body: str) -> str:
     _sep = NL if isinstance(NL, str) else "\n"
     body_html = _sep.join(html_blocks)
 
-    return (
+    return ("\n".join((
 
         "<!DOCTYPE html><html><head><meta charset=\"utf-8\">"
 
@@ -165,23 +165,23 @@ def _build_printable_html(md_body: str) -> str:
 
         "<style>"
 
-        "html,body{background:#ffffff !important;color:#0f172a !important;margin:0;padding:0;}body{font-family:'Segoe UI',Inter,Arial,sans-serif;max-width:980px;margin:16px auto;padding:24px 28px;border-radius:12px;box-shadow:0 4px 20px rgba(15,23,42,0.12);line-height:1.6;font-size:14px;}",
+        "html,body{background:#ffffff !important;color:#0f172a !important;margin:0;padding:0;}body{font-family:'Segoe UI',Inter,Arial,sans-serif;max-width:980px;margin:16px auto;padding:24px 28px;border-radius:12px;box-shadow:0 4px 20px rgba(15,23,42,0.12);line-height:1.6;font-size:14px;}"
 
-        "header{background:linear-gradient(135deg,#0f766e,#115e59);color:#ffffff !important;padding:20px 24px;border-radius:10px;margin-bottom:24px;}",
+        "header{background:linear-gradient(135deg,#0f766e,#115e59);color:#ffffff !important;padding:20px 24px;border-radius:10px;margin-bottom:24px;}"
 
-        "header h1{margin:0;font-size:22px;font-weight:700;color:#ffffff !important;} header .meta{font-size:12.5px;color:#ecfdf5 !important;margin-top:6px;}h1,h2,h3,p,li,strong{color:#0f172a;}h1{font-size:20px;font-weight:700;margin:18px 0 10px;}",
+        "header h1{margin:0;font-size:22px;font-weight:700;color:#ffffff !important;} header .meta{font-size:12.5px;color:#ecfdf5 !important;margin-top:6px;}h1,h2,h3,p,li,strong{color:#0f172a;}h1{font-size:20px;font-weight:700;margin:18px 0 10px;}"
 
-        "h2{color:#0f766e !important;border-bottom:2px solid #99f6e4;padding-bottom:5px;margin-top:26px;font-size:17px;font-weight:700;}",
+        "h2{color:#0f766e !important;border-bottom:2px solid #99f6e4;padding-bottom:5px;margin-top:26px;font-size:17px;font-weight:700;}"
 
-        "h3{color:#1e293b !important;margin-top:16px;font-size:15px;font-weight:700;}",
+        "h3{color:#1e293b !important;margin-top:16px;font-size:15px;font-weight:700;}"
 
-        "table{width:100%;border-collapse:collapse;margin:14px 0;font-size:13px;background:#ffffff !important;}",
+        "table{width:100%;border-collapse:collapse;margin:14px 0;font-size:13px;background:#ffffff !important;}"
 
-        "th{background:#0f766e !important;color:#ffffff !important;font-weight:600;text-align:left;padding:9px 10px;border:1px solid #0f766e;}",
+        "th{background:#0f766e !important;color:#ffffff !important;font-weight:600;text-align:left;padding:9px 10px;border:1px solid #0f766e;}"
 
-        "td{padding:8px 10px;border:1px solid #cbd5e1;color:#0f172a !important;}tbody tr:nth-child(odd){background:#ffffff !important;}tbody tr:nth-child(even){background:#f1f5f9 !important;}",
+        "td{padding:8px 10px;border:1px solid #cbd5e1;color:#0f172a !important;}tbody tr:nth-child(odd){background:#ffffff !important;}tbody tr:nth-child(even){background:#f1f5f9 !important;}"
 
-        "li{margin:5px 0 5px 20px;color:#1e293b !important;} p{margin:8px 0;color:#1e293b !important;}",
+        "li{margin:5px 0 5px 20px;color:#1e293b !important;} p{margin:8px 0;color:#1e293b !important;}"
 
         "@media print{body{margin:10px;} header{-webkit-print-color-adjust:exact;print-color-adjust:exact;}}"
 
@@ -191,7 +191,7 @@ def _build_printable_html(md_body: str) -> str:
 
         f'<div style="background:#ffffff;color:#0f172a;padding:24px 28px;border-radius:12px;font-family:\'Segoe UI\',Inter,Arial,sans-serif;line-height:1.6;">{body_html}</div></body></html>'
 
-    )
+    )))
 
 
 
