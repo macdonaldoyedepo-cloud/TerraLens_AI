@@ -1367,6 +1367,7 @@ def render_ai_analysis_centre() -> None:
         with st.expander("National rainfall metadata", expanded=False):
 
             st.json({k: v for k, v in rf_res.items() if k != "county_statistics"})
+    _render_multi_hazard_priority_matrix()
 
 
 
