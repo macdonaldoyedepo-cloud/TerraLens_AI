@@ -73,7 +73,16 @@ def _build_printable_html(md_body: str) -> str:
 
     from datetime import datetime, timezone
 
-    stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    try:
+        from datetime import datetime as _dt, timezone as _tz
+        stamp = _dt.now(_tz.utc).strftime("%Y-%m-%d %H:%M UTC")
+    except Exception:
+        stamp = "UTC"
+    try:
+        from datetime import datetime as _dt, timezone as _tz
+        stamp = _dt.now(_tz.utc).strftime("%Y-%m-%d %H:%M UTC")
+    except Exception:
+        stamp = "UTC"
 
     lines = str(md_body or "").splitlines()
 
