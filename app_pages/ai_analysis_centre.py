@@ -305,6 +305,7 @@ def _render_multi_hazard_map(
                     "NDVI": d_obs.get("ndvi"),
 
                     "LST (°C)": d_obs.get("lst_celsius"),
+                    "Missing": ", ".join(item.get("missing_indicators") or []) or "None",
 
                     "SAR Water (%)": f_ind.get("sar_water_pct"),
 
@@ -961,6 +962,7 @@ def render_ai_analysis_centre() -> None:
                     "Severity": item.get("severity"),
 
                     "Rainfall (mm)": obs.get("rainfall_mm"),
+                    "Rainfall SPI (z)": anom.get("rainfall_spi_z"),
 
                     "NDVI": obs.get("ndvi"),
 
@@ -977,6 +979,16 @@ def render_ai_analysis_centre() -> None:
         with st.expander("Inspect raw county drought JSON", expanded=False):
 
             st.json(drought_res)
+        first_county = next(
+            (r for r in (drought_res.get("county_results") or []) if isinstance(r, dict)),
+            {},
+        )
+        if first_county.get("data_transparency") or first_county.get("methodology_note"):
+            with st.expander("Data transparency & scientific notes", expanded=False):
+                if first_county.get("methodology_note"):
+                    st.caption(first_county["methodology_note"])
+                if first_county.get("data_transparency"):
+                    st.json(first_county["data_transparency"])
 
 
 
