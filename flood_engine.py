@@ -233,7 +233,7 @@ def assess_area_flood(
         bnames = rain_raw.first().bandNames().getInfo() or []
         rain_band = "precipitation" if "precipitation" in bnames else bnames[0]
         rain_total_img = rain_raw.select(rain_band).sum().rename("rainfall_total_mm")
-        rain_mm = _safe_stat(rain_total_img, "rainfall_total_mm", geometry, scale=5500, reducer="mean")
+        rain_mm = _safe_stat(rain_total_img, "rainfall_total_mm", geometry, scale=5566, reducer="mean")
 
     # 2. SRTM elevation & slope terrain susceptibility (low elevation + gentle slope = pooling prone)
     dem_img = ee.Image(DEM_DATASET).select("elevation")
@@ -278,7 +278,11 @@ def assess_area_flood(
         )
         if water_frac is not None:
             sar_water_pct = round(_clamp(water_frac), 2)
-            sar_score = _clamp((sar_water_pct / 15.0) * 100.0)
+            raw_sar_score = _clamp((sar_water_pct / 15.0) * 100.0)
+            if rain_mm is not None and rain_mm < 50.0:
+                sar_score = round(raw_sar_score * 0.25, 2)
+            else:
+                sar_score = raw_sar_score
 
     sub_scores = {}
     if rain_mm is not None:
@@ -324,7 +328,12 @@ def assess_area_flood(
                     "sar": SENTINEL1_DATASET,
                     "permanent_water_mask": GSW_DATASET,
                 },
-                "scales_meters": {"rainfall": 5500, "terrain": 90, "sar_water": 30},
+                "scales_meters": {"rainfall": 5566, "terrain": 90, "sar_water": 30},
+                "sar_low_rainfall_dampening_mm": 50.0,
+                "limitations": [
+                    "Low SAR backscatter in arid terrain (bare sand, salt flats, radar shadow) can mimic water without heavy rainfall.",
+                    "Requires ground truth, flood extents, or river gauge records for formal validation.",
+                ],
                 "thresholds": {
                     "heavy_rain_mm": heavy_rain_threshold_mm,
                     "sar_water_db": sar_water_db_threshold,
@@ -415,7 +424,7 @@ def assess_area_flood(
                 "sar": SENTINEL1_DATASET,
                 "permanent_water_mask": GSW_DATASET,
             },
-            "scales_meters": {"rainfall": 5500, "terrain": 90, "sar_water": 30},
+            "scales_meters": {"rainfall": 5566, "terrain": 90, "sar_water": 30},
             "thresholds": {
                 "heavy_rain_mm": heavy_rain_threshold_mm,
                 "sar_water_db": sar_water_db_threshold,
