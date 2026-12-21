@@ -1524,6 +1524,29 @@ def _render_multi_hazard_priority_matrix() -> None:
     )
     filtered_rows = [r for r in rows if str(r["Hotspot Regime"]) in selected_regimes] if selected_regimes else rows
     st.dataframe(filtered_rows, use_container_width=True, hide_index=True)
+    # TERRALENS_HOTSPOT_EXPORT_V1
+    if filtered_rows:
+        import csv, io, json
+        _exp_c1, _exp_c2, _exp_c3 = st.columns([1, 1, 2])
+        _buf = io.StringIO()
+        _writer = csv.DictWriter(_buf, fieldnames=list(filtered_rows[0].keys()))
+        _writer.writeheader()
+        _writer.writerows(filtered_rows)
+        _exp_c1.download_button(
+            "Export CSV",
+            data=_buf.getvalue().encode('utf-8'),
+            file_name="terralens_hotspot_priority_matrix.csv",
+            mime="text/csv",
+            key="export_hotspot_csv",
+        )
+        _exp_c2.download_button(
+            "Export JSON",
+            data=json.dumps(filtered_rows, indent=2, default=str).encode('utf-8'),
+            file_name="terralens_hotspot_priority_matrix.json",
+            mime="application/json",
+            key="export_hotspot_json",
+        )
+        _exp_c3.caption(f"Exporting {len(filtered_rows)} filtered rows")
 
     exp_rows = list(county_exposure["exposure_rows"]) + list(sub_exposure["exposure_rows"])
     if exp_rows:
