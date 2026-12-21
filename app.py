@@ -2586,16 +2586,17 @@ if page == "Dashboard":
 
     # --------------------------------------------------------
     # TERRALENS_CLICK_DEBUG_V1
-    with st.expander("Click Debug (temporary)", expanded=True):
-        st.write({
-            "raw_last_object_clicked": (dashboard_map_data or {}).get("last_object_clicked") if isinstance(dashboard_map_data, dict) else None,
-            "raw_last_clicked": (dashboard_map_data or {}).get("last_clicked") if isinstance(dashboard_map_data, dict) else None,
-            "selected_county": st.session_state.get("selected_county"),
-            "selected_study_area": st.session_state.get("selected_study_area"),
-            "selected_sub_county": st.session_state.get("selected_sub_county"),
-            "last_processed_click": st.session_state.get("dashboard_last_processed_click"),
-            "quickselect_val": st.session_state.get("dash_county_quickselect"),
-        })
+    if st.session_state.get("show_click_debug", False):
+        with st.expander("Click Debug (temporary)", expanded=False):
+            st.write({
+                "raw_last_object_clicked": (dashboard_map_data or {}).get("last_object_clicked") if isinstance(dashboard_map_data, dict) else None,
+                "raw_last_clicked": (dashboard_map_data or {}).get("last_clicked") if isinstance(dashboard_map_data, dict) else None,
+                "selected_county": st.session_state.get("selected_county"),
+                "selected_study_area": st.session_state.get("selected_study_area"),
+                "selected_sub_county": st.session_state.get("selected_sub_county"),
+                "last_processed_click": st.session_state.get("dashboard_last_processed_click"),
+                "quickselect_val": st.session_state.get("dash_county_quickselect"),
+            })
 
     # 9. SELECTED AREA INTELLIGENCE PANEL
     # --------------------------------------------------------
@@ -2754,6 +2755,10 @@ if page == "Dashboard":
         st.caption("Active session outputs: " + ", ".join(_ready_modules))
     else:
         st.caption("No module outputs cached yet in this session. Open a workspace above to run live analysis.")
+    _mh_keys = ("hotspot_results", "multi_hazard_results", "drought_results", "flood_results", "exposure_results")
+    _mh_ready = [k.replace("_results", "").replace("_", " ").title() for k in _mh_keys if isinstance(st.session_state.get(k), dict) and bool(st.session_state.get(k))]
+    _mh_label = ", ".join(_mh_ready) if _mh_ready else "Insufficient Data (no cached engine outputs)"
+    st.caption(f"Hazard & Exposure Engines: {_mh_label} | Boundaries: 47 counties, 1,450 wards")
 
     # 11. DASHBOARD FOOTNOTE
     # --------------------------------------------------------
