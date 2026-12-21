@@ -2175,6 +2175,38 @@ if page == "Dashboard":
 
     st.divider()
 
+    # TERRALENS_COUNTY_QUICKSELECT_V1
+    try:
+        _qs_wards = hotspot_engine.load_wards_geojson("kenya_wards.geojson")
+        _qs_counties = sorted({w.get("county") for w in _qs_wards if w.get("county")})
+    except Exception:
+        _qs_counties = []
+    if _qs_counties:
+        _qs_c1, _qs_c2, _qs_c3 = st.columns([2.4, 1.0, 1.6])
+        _qs_opts = ["National (All 47 Counties)"] + _qs_counties
+        _qs_curr = selected_county if selected_county in _qs_counties else "National (All 47 Counties)"
+        _qs_pick = _qs_c1.selectbox(
+            "Quick-select county",
+            options=_qs_opts,
+            index=_qs_opts.index(_qs_curr),
+            key="dash_county_quickselect",
+        )
+        if _qs_c2.button("Reset to National", key="dash_reset_national", use_container_width=True):
+            st.session_state["selected_county"] = None
+            st.session_state["selected_sub_county"] = None
+            selected_county = None
+            selected_sub_county = None
+            selected_area = "Kenya (National)"
+            st.rerun()
+        elif _qs_pick != "National (All 47 Counties)" and _qs_pick != selected_county:
+            st.session_state["selected_county"] = _qs_pick
+            st.session_state["selected_sub_county"] = None
+            selected_county = _qs_pick
+            selected_sub_county = None
+            selected_area = _qs_pick
+            st.rerun()
+        _qs_c3.caption(f"Boundaries: {len(_qs_counties)} counties | 1,450 wards")
+
     # --------------------------------------------------------
     # 5. MAIN COMMAND CENTRE LAYOUT
     # --------------------------------------------------------
