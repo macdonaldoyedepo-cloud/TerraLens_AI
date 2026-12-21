@@ -2231,10 +2231,11 @@ if page == "Dashboard":
         _qs_opts = ["National (All 47 Counties)"] + _qs_counties
         _qs_area = st.session_state.get("selected_study_area") or selected_county
         _qs_curr = _qs_area if _qs_area in _qs_counties else "National (All 47 Counties)"
+        if "dash_county_quickselect" not in st.session_state or st.session_state["dash_county_quickselect"] not in _qs_opts:
+            st.session_state["dash_county_quickselect"] = _qs_curr
         _qs_pick = _qs_c1.selectbox(
             "Quick-select county",
             options=_qs_opts,
-            index=_qs_opts.index(_qs_curr),
             key="dash_county_quickselect",
         )
         if _qs_c2.button("Reset to National", key="dash_reset_national", use_container_width=True):
@@ -2612,26 +2613,32 @@ if page == "Dashboard":
                 else (_panel_county or st.session_state.get("selected_study_area") or selected_area)
             )
             st.markdown(f"## 📍 {_panel_area}")
+            if st.session_state.get("selected_county") or st.session_state.get("selected_study_area", "All Kenya") != "All Kenya":
+                if st.button("Reset to National", key="dock_reset_national", use_container_width=True):
+                    reset_to_national()
+                    st.rerun()
 
             st.success("Active study area")
 
-            if selected_county is None:
+            _eff_county = _panel_county if "_panel_county" in locals() else selected_county
+            _eff_sub = _panel_sub if "_panel_sub" in locals() else selected_sub_county
+            if _eff_county is None:
 
                 st.caption(
                     "National geographical coverage is currently selected."
                 )
 
-            elif selected_sub_county is None:
+            elif _eff_sub is None:
 
                 st.caption(
-                    f"County-level analysis: {selected_county}"
+                    f"County-level analysis: {_eff_county}"
                 )
 
             else:
 
                 st.caption(
-                    f"Sub-county: {selected_sub_county} | "
-                    f"County: {selected_county}"
+                    f"Sub-county: {_eff_sub} | "
+                    f"County: {_eff_county}"
                 )
 
             # TERRALENS_DOCK_METRICS_V1
