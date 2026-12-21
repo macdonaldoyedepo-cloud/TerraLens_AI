@@ -2582,6 +2582,27 @@ if page == "Dashboard":
                         args=(page_name,)
                     )
 
+    # TERRALENS_OVERVIEW_STRIP_V1
+    st.divider()
+    st.markdown("### Platform Readiness & Data Health")
+    _module_keys = [
+        ("Satellite", "satellite_results"),
+        ("Rainfall", "rainfall_results"),
+        ("Environmental", "environmental_results"),
+        ("Urban", "urban_results"),
+        ("Agricultural", "agricultural_results"),
+    ]
+    _ready_modules = [name for name, k in _module_keys if isinstance(st.session_state.get(k), dict) and bool(st.session_state.get(k))]
+    ov1, ov2, ov3, ov4 = st.columns(4)
+    ov1.metric("Active Scope", selected_area)
+    ov2.metric("Modules Ready", f"{len(_ready_modules)} / {len(_module_keys)}")
+    ov3.metric("GEE Connection", connection_status)
+    ov4.metric("Last Analysis", last_analysis_display)
+    if _ready_modules:
+        st.caption("Active session outputs: " + ", ".join(_ready_modules))
+    else:
+        st.caption("No module outputs cached yet in this session. Open a workspace above to run live analysis.")
+
     # 11. DASHBOARD FOOTNOTE
     # --------------------------------------------------------
 
