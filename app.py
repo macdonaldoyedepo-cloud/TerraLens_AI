@@ -2608,7 +2608,13 @@ if page == "Dashboard":
 
             st.markdown("### Selected Area Intelligence")
 
-            st.markdown(f"## 📍 {selected_area}")
+            _panel_county = st.session_state.get("selected_county")
+            _panel_sub = st.session_state.get("selected_sub_county")
+            _panel_area = (
+                f"{_panel_sub}, {_panel_county}" if (_panel_county and _panel_sub)
+                else (_panel_county or st.session_state.get("selected_study_area") or selected_area)
+            )
+            st.markdown(f"## 📍 {_panel_area}")
 
             st.success("Active study area")
 
