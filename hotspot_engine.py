@@ -343,8 +343,8 @@ def load_wards_geojson(geojson_path: str | Path = "kenya_wards.geojson") -> list
         )
         if ward:
             records.append({
-                "ward": str(ward).strip(),
-                "sub_county": str(sub_county).strip() if sub_county else None,
-                "county": str(county).strip() if county else None,
+                "ward": str(ward).strip().title(),
+                "sub_county": str(sub_county).strip().title() if sub_county else None,
+                "county": "-".join(part.title() for part in str(county).strip().split("-")) if county else None,
             })
     return records
