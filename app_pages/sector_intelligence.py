@@ -534,7 +534,7 @@ def render_agricultural_intelligence() -> None:
 
             st.warning(
 
-                f"**{r['Area']} ({r['Scale']}) ? {r['Crop Stress Status']}:** {r['Recommended Action']}"
+                f"**{r['Area']} ({r['Scale']}) - {r['Crop Stress Status']}:** {r['Recommended Action']}"
 
             )
 
