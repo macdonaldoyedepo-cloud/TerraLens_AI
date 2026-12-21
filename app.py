@@ -2026,6 +2026,13 @@ if page == "Dashboard":
         "for monitoring Kenya's landscapes, environment and "
         "geographical patterns."
     )
+    # TERRALENS_CMD_BAR_V1
+    cmd_c1, cmd_c2, cmd_c3, cmd_c4 = st.columns([1.3, 1.4, 1.3, 0.8])
+    cmd_c1.caption(f"GEE Status: {connection_status}")
+    cmd_c2.caption(f"Last Analysis: {last_analysis_display}")
+    cmd_c3.caption(f"Satellite Scenes: {image_count_display}")
+    if cmd_c4.button("Refresh", key="dash_cmd_refresh", use_container_width=True):
+        st.rerun()
 
     # --------------------------------------------------------
     # 3. DASHBOARD HERO BANNER
