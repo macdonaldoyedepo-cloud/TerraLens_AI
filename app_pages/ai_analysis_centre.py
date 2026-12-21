@@ -1550,6 +1550,17 @@ def _render_multi_hazard_priority_matrix() -> None:
             hide_index=True,
         )
 
+    with st.expander("Hotspot & Exposure Provenance & Limitations", expanded=False):
+        h_prov = county_ranked.get("provenance") or {}
+        e_prov = county_exposure.get("provenance") or {}
+        st.caption(
+            f"Upstream engines: {', '.join(h_prov.get('upstream_engines', ['drought_engine.py', 'flood_engine.py']))} | "
+            f"Boundaries: {h_prov.get('ward_boundary_source', 'kenya_wards.geojson')} | "
+            f"Inventory provided: {e_prov.get('inventory_provided', False)}"
+        )
+        for note in (h_prov.get("limitations") or []) + (e_prov.get("limitations") or []):
+            st.markdown(f"- {note}")
+
     # Sync sector session indicators for Dashboard status badges
 
     try:
