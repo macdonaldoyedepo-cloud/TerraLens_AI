@@ -2177,8 +2177,13 @@ if page == "Dashboard":
 
     # TERRALENS_COUNTY_QUICKSELECT_V1
     try:
-        _qs_wards = hotspot_engine.load_wards_geojson("kenya_wards.geojson")
-        _qs_counties = sorted({w.get("county") for w in _qs_wards if w.get("county")})
+        _qs_fc, _ = load_kenya_boundaries()
+        _qs_feats = (_qs_fc or {}).get("features", []) if isinstance(_qs_fc, dict) else []
+        _qs_counties = sorted({
+            (f.get("properties") or {}).get("COUNTY") or (f.get("properties") or {}).get("county")
+            for f in _qs_feats
+            if isinstance(f, dict)
+        } - {None, ""})
     except Exception:
         _qs_counties = []
     if _qs_counties:
@@ -2338,13 +2343,19 @@ if page == "Dashboard":
     # 8. IDENTIFY COUNTY AND SUB-COUNTY FROM MAP CLICK
     # --------------------------------------------------------
 
+    _raw_clicked = None
+    if isinstance(dashboard_map_data, dict):
+        if isinstance(dashboard_map_data.get("last_object_clicked"), dict):
+            _raw_clicked = dashboard_map_data["last_object_clicked"]
+        elif isinstance(dashboard_map_data.get("last_clicked"), dict):
+            _raw_clicked = dashboard_map_data["last_clicked"]
+
     if (
-        isinstance(dashboard_map_data, dict)
-        and isinstance(dashboard_map_data.get("last_object_clicked"), dict)
+        isinstance(_raw_clicked, dict)
         and isinstance(boundary_data, dict)
     ):
 
-        clicked_point = dashboard_map_data["last_object_clicked"]
+        clicked_point = _raw_clicked
 
         if "lat" in clicked_point and "lng" in clicked_point:
 
