@@ -2489,6 +2489,12 @@ if page == "Dashboard":
                     f"County: {selected_county}"
                 )
 
+            # TERRALENS_DOCK_METRICS_V1
+            dk1, dk2 = st.columns(2)
+            dk1.metric("GEE Status", connection_status)
+            dk2.metric("Scenes", image_count_display)
+            st.caption(f"Last analysis: {last_analysis_display}")
+
             st.divider()
 
             st.markdown("### Intelligence Module Status")
