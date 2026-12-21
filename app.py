@@ -1362,12 +1362,10 @@ def reset_to_national():
     st.session_state["selected_county"] = None
     st.session_state["selected_study_area"] = "All Kenya"
     st.session_state["selected_sub_county"] = None
-    st.session_state.pop("dash_county_quickselect", None)
-    st.session_state.pop("study_area_selector", None)
-    st.session_state.pop("sub_county_selector", None)
-    st.session_state["dashboard_last_processed_click"] = None
     st.session_state["_last_synced_study_area"] = "All Kenya"
-
+    st.session_state["dashboard_last_processed_click"] = None
+    for _k in ("dash_county_quickselect", "study_area_selector", "sub_county_selector"):
+        st.session_state.pop(_k, None)
 def get_selected_study_area():
 
     selected = st.session_state.selected_study_area
@@ -2240,11 +2238,10 @@ if page == "Dashboard":
             key="dash_county_quickselect",
         )
         if _qs_c2.button("Reset to National", key="dash_reset_national", use_container_width=True):
-            if "reset_to_national" in globals():
-                reset_to_national()
+            reset_to_national()
             selected_county = None
             selected_sub_county = None
-            selected_area = "Kenya (National)"
+            selected_area = "All Kenya"
             st.rerun()
         elif _qs_pick != "National (All 47 Counties)" and _qs_pick != selected_county:
             st.session_state["selected_county"] = _qs_pick
