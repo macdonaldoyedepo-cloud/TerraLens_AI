@@ -2199,6 +2199,8 @@ if page == "Dashboard":
         if _qs_c2.button("Reset to National", key="dash_reset_national", use_container_width=True):
             st.session_state["selected_county"] = None
             st.session_state["selected_sub_county"] = None
+            st.session_state.pop("dash_county_quickselect", None)
+            st.session_state.pop("dashboard_last_processed_click", None)
             selected_county = None
             selected_sub_county = None
             selected_area = "Kenya (National)"
@@ -2372,10 +2374,7 @@ if page == "Dashboard":
             )
 
             if click_key != previous_click:
-
-                st.session_state["dashboard_last_processed_click"] = (
-                    click_key
-                )
+                _matched_area = False
 
                 # --------------------------------------------
                 # IDENTIFY SUB-COUNTY FIRST
@@ -2461,9 +2460,13 @@ if page == "Dashboard":
                             clicked_lat
                         ):
 
+                            props = feature.get("properties", {}) or {}
                             clicked_county = (
-                                feature.get("properties", {})
-                                .get("GAUL1_NAME")
+                                props.get("GAUL1_NAME")
+                                or props.get("COUNTY")
+                                or props.get("county")
+                                or props.get("NAME_1")
+                                or props.get("name")
                             )
 
                             break
@@ -2471,18 +2474,14 @@ if page == "Dashboard":
                     if clicked_county:
                         break
 
-                if (
-                    clicked_county
-                    and clicked_county
-                    != st.session_state.selected_study_area
-                ):
+                st.session_state["dashboard_last_processed_click"] = click_key
 
-                    st.session_state.selected_study_area = (
-                        clicked_county
-                    )
-
-                    st.session_state.selected_sub_county = None
-
+                current_county = st.session_state.get("selected_county")
+                if clicked_county and clicked_county != current_county:
+                    st.session_state["selected_county"] = clicked_county
+                    st.session_state["selected_study_area"] = clicked_county
+                    st.session_state["selected_sub_county"] = None
+                    st.session_state.pop("dash_county_quickselect", None)
                     st.rerun()
 
                 # --------------------------------------------
