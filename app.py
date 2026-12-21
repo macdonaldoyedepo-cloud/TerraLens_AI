@@ -1011,17 +1011,25 @@ def load_kenya_boundaries(cache_version="v2"):
 
 
 @st.cache_data(ttl=3600, show_spinner=False)
-def load_kenya_counties():
-
+def load_kenya_counties(gee_ready: bool = False):
+    county_fallback = [
+        "Baringo", "Bomet", "Bungoma", "Busia", "Elgeyo-Marakwet", "Embu", "Garissa",
+        "Homa Bay", "Isiolo", "Kajiado", "Kakamega", "Kericho", "Kiambu", "Kilifi",
+        "Kirinyaga", "Kisii", "Kisumu", "Kitui", "Kwale", "Laikipia", "Lamu",
+        "Machakos", "Makueni", "Mandera", "Marsabit", "Meru", "Migori", "Mombasa",
+        "Murang'a", "Nairobi", "Nakuru", "Nandi", "Narok", "Nyamira", "Nyandarua",
+        "Nyeri", "Samburu", "Siaya", "Taita-Taveta", "Tana River", "Tharaka-Nithi",
+        "Trans Nzoia", "Turkana", "Uasin Gishu", "Vihiga", "Wajir", "West Pokot",
+    ]
+    if not gee_ready:
+        return county_fallback, "Offline mode: using bundled 47-county list"
     try:
-
-        county_names = get_kenya_county_names()
-
-        return sorted(county_names), None
-
+        names = get_kenya_county_names()
+        if names:
+            return sorted(set(names)), None
     except Exception as error:
-
-        return [], str(error)
+        return county_fallback, str(error)
+    return county_fallback, "No county names returned by GEE"
 
 
 @st.cache_data(ttl=3600, show_spinner=False)
@@ -1341,6 +1349,15 @@ def add_administrative_boundaries(
 
 
 
+# TERRALENS_COUNTY_CB_V1
+def _on_study_area_change():
+    picked = st.session_state.get("study_area_selector", "All Kenya")
+    st.session_state["selected_study_area"] = picked
+    st.session_state["selected_county"] = None if picked == "All Kenya" else picked
+    st.session_state["selected_sub_county"] = None
+    st.session_state.pop("sub_county_selector", None)
+    st.session_state.pop("dash_county_quickselect", None)
+
 def get_selected_study_area():
 
     selected = st.session_state.selected_study_area
@@ -1423,7 +1440,7 @@ def add_satellite_tile_layer(
     layer_name
 ):
 
-    if not tile_url:
+    if not tile_url or not isinstance(tile_url, str) or not tile_url.startswith(("http://", "https://")):
 
         return map_object
 
@@ -1601,9 +1618,23 @@ with st.sidebar:
     county_names = []
     county_load_error = None
 
-    if st.session_state.gee_connected:
-
-        county_names, county_load_error = load_kenya_counties()
+    county_names, county_load_error = load_kenya_counties(bool(st.session_state.get('gee_connected')))
+    if not county_names:
+        try:
+            _b_fc, _ = load_kenya_boundaries()
+            _b_feats = (_b_fc or {}).get("features", []) if isinstance(_b_fc, dict) else []
+            county_names = sorted({
+                (
+                    (f.get("properties") or {}).get("GAUL1_NAME")
+                    or (f.get("properties") or {}).get("COUNTY")
+                    or (f.get("properties") or {}).get("county")
+                    or (f.get("properties") or {}).get("NAME_1")
+                )
+                for f in _b_feats
+                if isinstance(f, dict)
+            } - {None, ""})
+        except Exception:
+            pass
 
     county_options = ["All Kenya"] + county_names
 
@@ -1616,7 +1647,8 @@ with st.sidebar:
     selected_area = st.selectbox(
         "Select county",
         county_options,
-        key="study_area_selector"
+        key="study_area_selector",
+        on_change=_on_study_area_change,
     )
 
     # Reset sub-county whenever the county changes.
@@ -2189,7 +2221,8 @@ if page == "Dashboard":
     if _qs_counties:
         _qs_c1, _qs_c2, _qs_c3 = st.columns([2.4, 1.0, 1.6])
         _qs_opts = ["National (All 47 Counties)"] + _qs_counties
-        _qs_curr = selected_county if selected_county in _qs_counties else "National (All 47 Counties)"
+        _qs_area = st.session_state.get("selected_study_area") or selected_county
+        _qs_curr = _qs_area if _qs_area in _qs_counties else "National (All 47 Counties)"
         _qs_pick = _qs_c1.selectbox(
             "Quick-select county",
             options=_qs_opts,
@@ -2197,16 +2230,21 @@ if page == "Dashboard":
             key="dash_county_quickselect",
         )
         if _qs_c2.button("Reset to National", key="dash_reset_national", use_container_width=True):
-            st.session_state["selected_county"] = None
-            st.session_state["selected_sub_county"] = None
-            st.session_state.pop("dash_county_quickselect", None)
-            st.session_state.pop("dashboard_last_processed_click", None)
+            if "reset_to_national" in globals():
+                reset_to_national()
+            else:
+                st.session_state["selected_county"] = None
+                st.session_state["selected_study_area"] = "All Kenya"
+                st.session_state["selected_sub_county"] = None
+                st.session_state.pop("dash_county_quickselect", None)
+                st.session_state.pop("dashboard_last_processed_click", None)
             selected_county = None
             selected_sub_county = None
             selected_area = "Kenya (National)"
             st.rerun()
         elif _qs_pick != "National (All 47 Counties)" and _qs_pick != selected_county:
             st.session_state["selected_county"] = _qs_pick
+            st.session_state["selected_study_area"] = _qs_pick
             st.session_state["selected_sub_county"] = None
             selected_county = _qs_pick
             selected_sub_county = None
@@ -2265,8 +2303,14 @@ if page == "Dashboard":
                 dashboard_map,
                 width=750,
                 height=620,
-                returned_objects=["last_object_clicked"],
+                returned_objects=["last_object_clicked", "last_clicked"],
                 key="dashboard_geospatial_map"
+            )
+            st.caption(
+                f"Map telemetry: polys={len(filtered_boundary_data.get('features', [])) if 'filtered_boundary_data' in locals() and isinstance(filtered_boundary_data, dict) else 0} | "
+                f"clicked={(dashboard_map_data or {}).get('last_clicked')} | "
+                f"obj={(dashboard_map_data or {}).get('last_object_clicked')} | "
+                f"county={st.session_state.get('selected_county')}"
             )
 
             # ------------------------------------------------
@@ -2365,8 +2409,8 @@ if page == "Dashboard":
             clicked_lng = float(clicked_point["lng"])
 
             click_key = (
-                round(clicked_lat, 5),
-                round(clicked_lng, 5)
+                round(clicked_lat, 6),
+                round(clicked_lng, 6)
             )
 
             previous_click = st.session_state.get(
@@ -2474,12 +2518,50 @@ if page == "Dashboard":
                     if clicked_county:
                         break
 
+                # Fallback: if ray-casting missed (common on small/simplified polygons like Nairobi),
+                # pick the county whose geometry bounding-box center is closest to the click.
+                if not clicked_county and filtered_boundary_data.get("features"):
+                    _best_name, _best_dist = None, float("inf")
+                    for _feat in filtered_boundary_data["features"]:
+                        _geom = _feat.get("geometry") or {}
+                        _coords = _geom.get("coordinates") or []
+                        _pts = []
+                        def _collect(node):
+                            if isinstance(node, (list, tuple)) and len(node) >= 2 and isinstance(node[0], (int, float)):
+                                _pts.append((float(node[0]), float(node[1])))
+                            elif isinstance(node, (list, tuple)):
+                                for _child in node:
+                                    _collect(_child)
+                        _collect(_coords)
+                        if not _pts:
+                            continue
+                        _lons = [pt[0] for pt in _pts]
+                        _lats = [pt[1] for pt in _pts]
+                        _cx = (min(_lons) + max(_lons)) / 2.0
+                        _cy = (min(_lats) + max(_lats)) / 2.0
+                        _d = (clicked_lng - _cx) ** 2 + (clicked_lat - _cy) ** 2
+                        if _d < _best_dist:
+                            _props = _feat.get("properties") or {}
+                            _cand = (
+                                _props.get("GAUL1_NAME")
+                                or _props.get("COUNTY")
+                                or _props.get("county")
+                                or _props.get("NAME_1")
+                                or _props.get("name")
+                            )
+                            if _cand:
+                                _best_dist, _best_name = _d, _cand
+                    # Only accept nearest-center fallback within ~0.35 deg (~38 km) so off-map clicks do not jump
+                    if _best_name and _best_dist <= 0.04:
+                        clicked_county = _best_name
+
                 st.session_state["dashboard_last_processed_click"] = click_key
 
                 current_county = st.session_state.get("selected_county")
                 if clicked_county and clicked_county != current_county:
                     st.session_state["selected_county"] = clicked_county
                     st.session_state["selected_study_area"] = clicked_county
+                    st.session_state["_last_synced_study_area"] = clicked_county
                     st.session_state["selected_sub_county"] = None
                     st.session_state.pop("dash_county_quickselect", None)
                     st.rerun()
@@ -2499,6 +2581,18 @@ if page == "Dashboard":
                     st.rerun()
 
     # --------------------------------------------------------
+    # TERRALENS_CLICK_DEBUG_V1
+    with st.expander("Click Debug (temporary)", expanded=True):
+        st.write({
+            "raw_last_object_clicked": (dashboard_map_data or {}).get("last_object_clicked") if isinstance(dashboard_map_data, dict) else None,
+            "raw_last_clicked": (dashboard_map_data or {}).get("last_clicked") if isinstance(dashboard_map_data, dict) else None,
+            "selected_county": st.session_state.get("selected_county"),
+            "selected_study_area": st.session_state.get("selected_study_area"),
+            "selected_sub_county": st.session_state.get("selected_sub_county"),
+            "last_processed_click": st.session_state.get("dashboard_last_processed_click"),
+            "quickselect_val": st.session_state.get("dash_county_quickselect"),
+        })
+
     # 9. SELECTED AREA INTELLIGENCE PANEL
     # --------------------------------------------------------
 
