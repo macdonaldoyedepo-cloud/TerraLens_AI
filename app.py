@@ -1358,6 +1358,16 @@ def _on_study_area_change():
     st.session_state.pop("sub_county_selector", None)
     st.session_state.pop("dash_county_quickselect", None)
 
+def reset_to_national():
+    st.session_state["selected_county"] = None
+    st.session_state["selected_study_area"] = "All Kenya"
+    st.session_state["selected_sub_county"] = None
+    st.session_state.pop("dash_county_quickselect", None)
+    st.session_state.pop("study_area_selector", None)
+    st.session_state.pop("sub_county_selector", None)
+    st.session_state["dashboard_last_processed_click"] = None
+    st.session_state["_last_synced_study_area"] = "All Kenya"
+
 def get_selected_study_area():
 
     selected = st.session_state.selected_study_area
@@ -2232,12 +2242,6 @@ if page == "Dashboard":
         if _qs_c2.button("Reset to National", key="dash_reset_national", use_container_width=True):
             if "reset_to_national" in globals():
                 reset_to_national()
-            else:
-                st.session_state["selected_county"] = None
-                st.session_state["selected_study_area"] = "All Kenya"
-                st.session_state["selected_sub_county"] = None
-                st.session_state.pop("dash_county_quickselect", None)
-                st.session_state.pop("dashboard_last_processed_click", None)
             selected_county = None
             selected_sub_county = None
             selected_area = "Kenya (National)"
@@ -2306,8 +2310,10 @@ if page == "Dashboard":
                 returned_objects=["last_object_clicked", "last_clicked"],
                 key="dashboard_geospatial_map"
             )
+            _telemetry_boundaries = load_kenya_boundaries()[0] if bool(st.session_state.get("gee_connected")) else None
+            _telemetry_polys = len(_telemetry_boundaries.get("features", [])) if isinstance(_telemetry_boundaries, dict) else 0
             st.caption(
-                f"Map telemetry: polys={len(filtered_boundary_data.get('features', [])) if 'filtered_boundary_data' in locals() and isinstance(filtered_boundary_data, dict) else 0} | "
+                f"Map telemetry: polys={_telemetry_polys} | "
                 f"clicked={(dashboard_map_data or {}).get('last_clicked')} | "
                 f"obj={(dashboard_map_data or {}).get('last_object_clicked')} | "
                 f"county={st.session_state.get('selected_county')}"
@@ -6022,4 +6028,3 @@ if page not in APP_PAGES:
 # ------------------------------------------------------------
 # END OF TERRALENS AI APP.PY
 # ------------------------------------------------------------
-
