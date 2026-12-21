@@ -1537,6 +1537,10 @@ def _render_multi_hazard_priority_matrix() -> None:
         ec2.metric("Moderate Watch", mod_exp)
         ec3.metric("Low Risk", low_exp)
         ec4.metric("Insufficient Data", insuff_exp)
+c_inv = (county_exposure.get("provenance") or {}).get("inventory_provided", county_exposure.get("has_asset_inventory", False))
+s_inv = (sub_exposure.get("provenance") or {}).get("inventory_provided", sub_exposure.get("has_asset_inventory", False))
+st.caption(f"Asset layers loaded ? County: {'Yes' if c_inv else 'No (Insufficient Data)'} | Sub-county: {'Yes' if s_inv else 'No (Insufficient Data)'}")
+
 
         high_exp = sum(1 for er in exp_rows if er.get("accessibility_status") == "High Access / Service Disruption Risk")
         mod_exp = sum(1 for er in exp_rows if er.get("accessibility_status") == "Moderate Access / Service Watch")
