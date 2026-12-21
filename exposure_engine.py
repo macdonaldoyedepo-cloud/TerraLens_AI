@@ -217,4 +217,14 @@ def assess_infrastructure_exposure(
         ),
         "exposure_rows": exposure_rows,
         "evaluated_at_utc": datetime.now(timezone.utc).isoformat(),
+        "provenance": {
+            "upstream_engines": ["hotspot_engine.py", "drought_engine.py", "flood_engine.py"],
+            "asset_types": list(ASSET_TYPES),
+            "inventory_provided": has_asset_inventory,
+            "multipliers": {"flood_corridor_access": 1.08, "drought_settlement_stress": 1.05},
+            "limitations": [
+                "Exposure multipliers are screening adjustments and do not replace facility-level engineering or capacity audits.",
+                "Missing asset inventories are flagged explicitly and do not imply zero infrastructure exposure.",
+            ],
+        },
     }

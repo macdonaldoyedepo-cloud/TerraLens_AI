@@ -300,6 +300,15 @@ def rank_multi_hazard_hotspots(
         "regime_counts": regime_counts,
         "top_hotspots": ranked[:10],
         "ranked_locations": ranked,
+        "provenance": {
+            "upstream_engines": ["drought_engine.py", "flood_engine.py"],
+            "ward_boundary_source": "kenya_wards.geojson",
+            "ranking_order": ["is_compound_high", "peak_hazard_score", "overlap_floor_score", "location_name"],
+            "limitations": [
+                "Composite hotspot regimes reflect relative screening scores, not calibrated multi-hazard return periods.",
+                "Partial or missing hazard inputs are preserved as Insufficient Data rather than zero-padded.",
+            ],
+        },
     }
 
 
