@@ -18,6 +18,18 @@ class Milestone3QATests(unittest.TestCase):
             props = (f or {}).get("properties") or {}
             self.assertTrue(required.issubset(props.keys()), f"Missing keys: {props.keys()}")
 
+    def test_ward_subcounty_county_hierarchy_integrity(self):
+        data = json.loads(Path("kenya_wards.geojson").read_text(encoding="utf-8-sig"))
+        feats = data.get("features", [])
+        counties = {str((f.get("properties") or {}).get("county", "")).strip() for f in feats}
+        counties.discard("")
+        self.assertEqual(len(counties), 47, f"Expected 47 counties in ward file, got {len(counties)}")
+        for f in feats:
+            props = f.get("properties") or {}
+            self.assertTrue(str(props.get("county", "")).strip(), "Empty county name in ward feature")
+            self.assertTrue(str(props.get("subcounty", "")).strip(), "Empty subcounty name in ward feature")
+            self.assertTrue(str(props.get("ward", "")).strip(), "Empty ward name in ward feature")
+
     def test_hotspot_null_and_partial_inputs_never_zero_pad(self):
         res = he.classify_location_hotspot(
             "Marsabit", None, None, admin_level="county", county="Marsabit"
@@ -43,6 +55,20 @@ class Milestone3QATests(unittest.TestCase):
         self.assertEqual(ranked["top_hotspots"], [])
         self.assertEqual(ranked["regime_counts"]["Partial / Insufficient Data"], 0)
         self.assertEqual(ranked["provenance"]["ward_boundary_source"], "kenya_wards.geojson")
+
+    def test_rank_multi_hazard_tie_breaking_is_deterministic(self):
+        d_rows = [
+            {"county": "Baringo", "status": "Assessed", "drought_score": 70.0, "severity": "High"},
+            {"county": "Isiolo", "status": "Assessed", "drought_score": 70.0, "severity": "High"},
+        ]
+        f_rows = [
+            {"county": "Baringo", "status": "Assessed", "flood_score": 60.0, "severity": "Moderate"},
+            {"county": "Isiolo", "status": "Assessed", "flood_score": 60.0, "severity": "Moderate"},
+        ]
+        ranked = he.rank_multi_hazard_hotspots(d_rows, f_rows, admin_level="county")
+        names = [r["location_name"] for r in ranked["ranked_locations"]]
+        self.assertEqual(names, ["Baringo", "Isiolo"], "Ties should break alphabetically by location_name")
+        self.assertEqual(sum(ranked["regime_counts"].values()), ranked["locations_evaluated"])
 
     def test_exposure_empty_inventory_flags_missing_without_zero_risk(self):
         exp = ee.assess_infrastructure_exposure(None, None, admin_level="county")
