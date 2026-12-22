@@ -863,6 +863,11 @@ DEFAULT_SESSION_STATE = {
     "satellite_results": None,
 
     "environmental_results": None,
+    "drought_results": None,
+    "flood_results": None,
+    "hotspot_results": None,
+    "multi_hazard_results": None,
+    "exposure_results": None,
 
     "urban_results": None,
 
