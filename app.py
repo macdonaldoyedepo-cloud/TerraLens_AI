@@ -2674,31 +2674,41 @@ if page == "Dashboard":
                 _d_res = None
                 _f_res = None
                 if not _is_national_scope:
-                    try:
-                        _d_res = _de.assess_county_drought(_county_norm, _s_iso, _e_iso)
-                    except Exception as _exc:
-                        _d_res = {"county": _county_norm, "start_date": _s_iso, "end_date": _e_iso, "status": "Insufficient Data", "drought_score": None, "severity": "Insufficient Data", "primary_driver": f"Engine error: {_exc}"}
-                    try:
-                        _f_res = _fe.assess_area_flood(county=_county_norm, sub_county=_eff_sub, start_date=_s_iso, end_date=_e_iso)
-                    except Exception as _exc:
-                        _f_res = {"county": _county_norm, "start_date": _s_iso, "end_date": _e_iso, "status": "Insufficient Data", "flood_score": None, "severity": "Insufficient Data", "primary_driver": f"Engine error: {_exc}"}
-                    _cache_engine_result("drought_results", _d_res, county=_county_norm)
-                    _cache_engine_result("flood_results", _f_res, county=_county_norm)
-                    _d_rows = [_d_res] if isinstance(_d_res, dict) else []
-                    _f_rows = [_f_res] if isinstance(_f_res, dict) else []
-                    try:
-                        _mh_res = _he.rank_multi_hazard_hotspots(_d_rows, _f_rows, admin_level="county")
-                        _mh_res["county"] = _county_norm
-                        _cache_engine_result("hotspot_results", _mh_res, county=_county_norm)
-                        _cache_engine_result("multi_hazard_results", _mh_res, county=_county_norm)
-                    except Exception as _exc:
-                        _cache_engine_result("hotspot_results", {"county": _county_norm, "status": "Insufficient Data", "primary_driver": str(_exc)}, county=_county_norm)
-                    try:
-                        _ex_res = _ee.assess_infrastructure_exposure(_d_rows, _f_rows, admin_level="county", assets_source=None)
-                        _ex_res["county"] = _county_norm
-                        _cache_engine_result("exposure_results", _ex_res, county=_county_norm)
-                    except Exception as _exc:
-                        _cache_engine_result("exposure_results", {"county": _county_norm, "status": "Insufficient Data", "primary_driver": str(_exc)}, county=_county_norm)
+                    import time as _t
+                    _t0 = _t.perf_counter()
+                    with st.status(f"Screening {_county_norm}...", expanded=True) as _status:
+                        _status.write("1/4 Running drought assessment...")
+                        try:
+                            _d_res = _de.assess_county_drought(_county_norm, _s_iso, _e_iso)
+                        except Exception as _exc:
+                            _d_res = {"county": _county_norm, "start_date": _s_iso, "end_date": _e_iso, "status": "Insufficient Data", "drought_score": None, "severity": "Insufficient Data", "primary_driver": f"Engine error: {_exc}"}
+                        _status.write("2/4 Running flood assessment...")
+                        try:
+                            _f_res = _fe.assess_area_flood(county=_county_norm, sub_county=_eff_sub, start_date=_s_iso, end_date=_e_iso)
+                        except Exception as _exc:
+                            _f_res = {"county": _county_norm, "start_date": _s_iso, "end_date": _e_iso, "status": "Insufficient Data", "flood_score": None, "severity": "Insufficient Data", "primary_driver": f"Engine error: {_exc}"}
+                        _cache_engine_result("drought_results", _d_res, county=_county_norm)
+                        _cache_engine_result("flood_results", _f_res, county=_county_norm)
+                        _d_rows = [_d_res] if isinstance(_d_res, dict) else []
+                        _f_rows = [_f_res] if isinstance(_f_res, dict) else []
+                        _status.write("3/4 Ranking multi-hazard hotspots...")
+                        try:
+                            _mh_res = _he.rank_multi_hazard_hotspots(_d_rows, _f_rows, admin_level="county")
+                            _mh_res["county"] = _county_norm
+                            _cache_engine_result("hotspot_results", _mh_res, county=_county_norm)
+                            _cache_engine_result("multi_hazard_results", _mh_res, county=_county_norm)
+                        except Exception as _exc:
+                            _cache_engine_result("hotspot_results", {"county": _county_norm, "status": "Insufficient Data", "primary_driver": str(_exc)}, county=_county_norm)
+                        _status.write("4/4 Assessing infrastructure exposure...")
+                        try:
+                            _ex_res = _ee.assess_infrastructure_exposure(_d_rows, _f_rows, admin_level="county", assets_source=None)
+                            _ex_res["county"] = _county_norm
+                            _cache_engine_result("exposure_results", _ex_res, county=_county_norm)
+                        except Exception as _exc:
+                            _cache_engine_result("exposure_results", {"county": _county_norm, "status": "Insufficient Data", "primary_driver": str(_exc)}, county=_county_norm)
+                        _elapsed = _t.perf_counter() - _t0
+                        st.session_state["_last_screening_sec"] = round(_elapsed, 1)
+                        _status.update(label=f"Completed {_county_norm} in {_elapsed:.1f}s", state="complete", expanded=False)
                     st.rerun()
                 else:
                     st.session_state["_hazard_guard_msg"] = "Select a county on the map or quick-select first to run county-scoped hazard screening."
