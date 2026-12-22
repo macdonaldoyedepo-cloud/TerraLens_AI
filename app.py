@@ -2657,6 +2657,15 @@ if page == "Dashboard":
             dk2.metric("Scenes", image_count_display)
             st.caption(f"Last analysis: {last_analysis_display}")
 
+            from datetime import datetime, timezone as _tz
+            def _cache_engine_result(state_key, payload, county=None):
+                if not isinstance(payload, dict):
+                    return
+                record = dict(payload)
+                if county and not record.get("county"):
+                    record["county"] = county
+                record.setdefault("_cached_at_utc", datetime.now(_tz.utc).isoformat(timespec="seconds"))
+                st.session_state[state_key] = record
             # TERRALENS_RUN_HAZARD_SCREENING_V1
             import drought_engine as _de
             import flood_engine as _fe
@@ -2717,14 +2726,6 @@ if page == "Dashboard":
 
             # TERRALENS_CACHE_ENGINE_RESULT_V1
             from datetime import datetime, timezone
-            def _cache_engine_result(state_key, payload, county=None):
-                if not isinstance(payload, dict):
-                    return
-                record = dict(payload)
-                if county and not record.get("county"):
-                    record["county"] = county
-                record.setdefault("_cached_at_utc", datetime.now(timezone.utc).isoformat(timespec="seconds"))
-                st.session_state[state_key] = record
             # TERRALENS_LIVE_INTEL_STRIP_V1
             def _norm_area(val):
                 return str(val or "").strip().casefold()
