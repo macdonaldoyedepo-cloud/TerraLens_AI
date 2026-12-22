@@ -2846,28 +2846,6 @@ if page == "Dashboard":
                 _d_score = (_d_rec or {}).get("drought_score") if _d_state in ("Available", "Partial Data") else None
                 _d_sev = (_d_rec or {}).get("severity") or _d_state
                 _d_period = f"{_d_rec.get('start_date', '?')} to {_d_rec.get('end_date', '?')}" if _d_rec and _d_rec.get("start_date") else "No period cached"
-                st.metric("Drought Intelligence", f"{_d_score:.1f}" if isinstance(_d_score, (int, float)) else _d_state, _d_sev)
-                st.caption(f"Period: {_d_period} | {_d_note or _d_state}")
-
-                _mh_loc = (_mh_rec or {}).get("locations_evaluated") if _mh_state in ("Available", "Partial Data") else None
-                _mh_reg = (_mh_rec or {}).get("hotspot_regime") or _mh_state
-                st.metric("Multi-Hazard", f"{_mh_loc} locs" if isinstance(_mh_loc, int) else _mh_state, _mh_reg)
-                if _mh_rec and isinstance(_mh_rec.get("regime_counts"), dict):
-                    _rc = _mh_rec["regime_counts"]
-                    st.caption(f"Hotspot: {_rc.get('Compound Hotspot', 0)} | Watch: {_rc.get('Compound Watch', 0)} | Insuff: {_rc.get('Partial / Insufficient Data', 0)}")
-                else:
-                    st.caption(f"Status: {_mh_note or _mh_state}")
-            with _ic2:
-                _f_score = (_f_rec or {}).get("flood_score") or (_f_rec or {}).get("overall_mean_score") if _f_state in ("Available", "Partial Data") else None
-                _f_sev = (_f_rec or {}).get("severity") or _f_state
-                _f_period = f"{_f_rec.get('start_date', '?')} to {_f_rec.get('end_date', '?')}" if _f_rec and _f_rec.get("start_date") else "No period cached"
-                st.metric("Flood Intelligence", f"{_f_score:.1f}" if isinstance(_f_score, (int, float)) else _f_state, _f_sev)
-                st.caption(f"Period: {_f_period} | {_f_note or _f_state}")
-
-                _ex_rows = (_ex_rec or {}).get("exposure_rows") or [] if _ex_state in ("Available", "Partial Data") else []
-                _ex_inv = "Inventory Loaded" if (_ex_rec or {}).get("has_asset_inventory") else "No Asset Inventory"
-                _ex_high = (_ex_rec or {}).get("high_disruption_count") if _ex_rec else None
-                st.metric("Infrastructure Exposure", f"{_ex_high} high" if isinstance(_ex_high, int) else _ex_state, _ex_inv if _ex_rec else _ex_state)
                 if _ex_rec:
                     st.caption(f"Insuff: {_ex_rec.get('insufficient_data_count', 0)} | Assessed: {_ex_rec.get('locations_assessed', len(_ex_rows))}")
                 else:
