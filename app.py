@@ -2734,7 +2734,7 @@ if page == "Dashboard":
             .tl-intel-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:0.65rem; }
             .tl-card { background:rgba(10, 34, 48, 0.72); border:1px solid rgba(56, 189, 248, 0.22); border-radius:12px; padding:0.75rem 0.8rem; display:flex; flex-direction:column; justify-content:space-between; min-height:118px; }
             .tl-card-title { font-size:0.78rem; font-weight:600; color:#cbd5e1; letter-spacing:0.01em; line-height:1.25; }
-            .tl-card-val { font-size:1.45rem; font-weight:700; color:#f8fafc; line-height:1.2; margin:0.3rem 0 0.35rem; }
+            .tl-card-val { font-size:1.25rem; font-weight:700; color:#f8fafc; line-height:1.18; margin:0.3rem 0 0.35rem; word-break:break-word; }
             .tl-badge { display:inline-flex; align-items:center; gap:0.25rem; padding:0.16rem 0.5rem; border-radius:999px; font-size:0.72rem; font-weight:600; width:fit-content; max-width:100%; }
             .tl-badge-ok { background:rgba(16, 185, 129, 0.16); color:#6ee7b7; border:1px solid rgba(16, 185, 129, 0.35); }
             .tl-badge-warn { background:rgba(245, 158, 11, 0.16); color:#fcd34d; border:1px solid rgba(245, 158, 11, 0.35); }
@@ -2789,20 +2789,20 @@ if page == "Dashboard":
                 _ex_badge = _ex_status
                 _ex_cls = _tl_badge_class(_ex_badge)
             else:
-                _ex_val = "No Inventory"
+                _ex_val = "Unassessed"
                 _ex_badge = "Inventory Missing" if isinstance(_tl_ex, dict) else "Not Yet Analysed"
                 _ex_cls = "tl-badge-warn" if isinstance(_tl_ex, dict) else "tl-badge-muted"
-            _d_period = f"{(_tl_d or {}).get('start_date', '?')} ? {(_tl_d or {}).get('end_date', '?')}" if isinstance(_tl_d, dict) else "No period cached"
-            _f_period = f"{(_tl_f or {}).get('start_date', '?')} ? {(_tl_f or {}).get('end_date', '?')}" if isinstance(_tl_f, dict) else "No period cached"
+            _d_period = f"{(_tl_d or {}).get('start_date', '?')} to {(_tl_d or {}).get('end_date', '?')}" if isinstance(_tl_d, dict) else "No period cached"
+            _f_period = f"{(_tl_f or {}).get('start_date', '?')} to {(_tl_f or {}).get('end_date', '?')}" if isinstance(_tl_f, dict) else "No period cached"
             _mh_counts = (_tl_mh or {}).get("regime_counts") or {} if isinstance(_tl_mh, dict) else {}
-            _mh_meta = f"Hotspot {_mh_counts.get('Compound Hotspot', 0)} ? Watch {_mh_counts.get('Watch', 0)} ? Insuff {_mh_counts.get('Partial / Insufficient Data', 0)}" if isinstance(_tl_mh, dict) else "Awaiting screening"
+            _mh_meta = f"Hotspot {_mh_counts.get('Compound Hotspot', 0)} | Watch {_mh_counts.get('Watch', 0)} | Insuff {_mh_counts.get('Partial / Insufficient Data', 0)}" if isinstance(_tl_mh, dict) else "Awaiting screening"
             _ex_meta = "Upload asset inventory to score exposure" if not _ex_has_inv else f"Assessed: {(_tl_ex or {}).get('locations_assessed', 0)}"
             _last_sec = st.session_state.get("_last_screening_sec")
             _timing_txt = f" ? Last run {_last_sec}s" if _last_sec is not None else ""
             _scope_txt = _tl_active or "All Kenya (National)"
             st.markdown(f"""
             <div class='tl-intel-wrap'>
-              <div class='tl-intel-head'><span><strong>Live Intelligence Summary</strong> ? {_scope_txt}</span><span>{_timing_txt.lstrip(' ? ')}</span></div>
+              <div class='tl-intel-head'><span><strong>Live Intelligence Summary</strong> &middot; {_scope_txt}</span><span>{_timing_txt.lstrip(' ? ')}</span></div>
               <div class='tl-intel-grid'>
                 <div class='tl-card'><div><div class='tl-card-title'>Drought Risk</div><div class='tl-card-val'>{_d_val}</div><span class='tl-badge {_d_cls}'>{_d_status}</span></div><div class='tl-card-meta'>{_d_stale_note or _d_period}</div></div>
                 <div class='tl-card'><div><div class='tl-card-title'>Flood Risk</div><div class='tl-card-val'>{_f_val}</div><span class='tl-badge {_f_cls}'>{_f_status}</span></div><div class='tl-card-meta'>{_f_stale_note or _f_period}</div></div>
