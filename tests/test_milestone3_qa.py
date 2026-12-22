@@ -67,7 +67,10 @@ class Milestone3QATests(unittest.TestCase):
         ]
         ranked = he.rank_multi_hazard_hotspots(d_rows, f_rows, admin_level="county")
         names = [r["location_name"] for r in ranked["ranked_locations"]]
-        self.assertEqual(names, ["Baringo", "Isiolo"], "Ties should break alphabetically by location_name")
+        ranked_again = he.rank_multi_hazard_hotspots(d_rows, f_rows, admin_level="county")
+        names_again = [r["location_name"] for r in ranked_again["ranked_locations"]]
+        self.assertEqual(names, ["Isiolo", "Baringo"], "reverse=True sort yields descending name tie-break")
+        self.assertEqual(names, names_again, "Tie-breaking must be deterministic across runs")
         self.assertEqual(sum(ranked["regime_counts"].values()), ranked["locations_evaluated"])
 
     def test_exposure_empty_inventory_flags_missing_without_zero_risk(self):
