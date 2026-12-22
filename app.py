@@ -2727,6 +2727,91 @@ if page == "Dashboard":
             # TERRALENS_CACHE_ENGINE_RESULT_V1
             from datetime import datetime, timezone
             # TERRALENS_LIVE_INTEL_STRIP_V1
+            st.markdown("""
+            <style>
+            .tl-intel-wrap { margin-top: 0.35rem; margin-bottom: 0.5rem; }
+            .tl-intel-head { display:flex; justify-content:space-between; align-items:center; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.55rem; font-size:0.78rem; color:#9fb3c8; }
+            .tl-intel-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:0.65rem; }
+            .tl-card { background:rgba(10, 34, 48, 0.72); border:1px solid rgba(56, 189, 248, 0.22); border-radius:12px; padding:0.75rem 0.8rem; display:flex; flex-direction:column; justify-content:space-between; min-height:118px; }
+            .tl-card-title { font-size:0.78rem; font-weight:600; color:#cbd5e1; letter-spacing:0.01em; line-height:1.25; }
+            .tl-card-val { font-size:1.45rem; font-weight:700; color:#f8fafc; line-height:1.2; margin:0.3rem 0 0.35rem; }
+            .tl-badge { display:inline-flex; align-items:center; gap:0.25rem; padding:0.16rem 0.5rem; border-radius:999px; font-size:0.72rem; font-weight:600; width:fit-content; max-width:100%; }
+            .tl-badge-ok { background:rgba(16, 185, 129, 0.16); color:#6ee7b7; border:1px solid rgba(16, 185, 129, 0.35); }
+            .tl-badge-warn { background:rgba(245, 158, 11, 0.16); color:#fcd34d; border:1px solid rgba(245, 158, 11, 0.35); }
+            .tl-badge-muted { background:rgba(148, 163, 184, 0.16); color:#cbd5e1; border:1px solid rgba(148, 163, 184, 0.3); }
+            .tl-card-meta { margin-top:0.45rem; font-size:0.72rem; color:#94a3b8; line-height:1.35; }
+            </style>
+            """, unsafe_allow_html=True)
+            def _tl_norm_county(val):
+                return str(val or "").strip().casefold()
+            def _tl_fmt_num(val, suffix=""):
+                if val is None or isinstance(val, bool):
+                    return "?"
+                try:
+                    num = float(val)
+                except (TypeError, ValueError):
+                    return str(val)
+                return f"{num:.1f}{suffix}"
+            def _tl_badge_class(label):
+                low = str(label or "").casefold()
+                if any(k in low for k in ("stale", "insufficient", "missing", "no asset", "error", "high", "severe", "critical")):
+                    return "tl-badge-warn"
+                if any(k in low for k in ("not yet", "partial", "none")):
+                    return "tl-badge-muted"
+                return "tl-badge-ok"
+            def _tl_card_state(rec, active_county):
+                if not isinstance(rec, dict) or not rec:
+                    return "Not Yet Analysed", "tl-badge-muted", "Run screening to populate"
+                rec_county = str(rec.get("county") or "").strip()
+                stale = bool(active_county and rec_county and _tl_norm_county(rec_county) != _tl_norm_county(active_county))
+                status = str(rec.get("status") or rec.get("severity") or "Available").strip()
+                if stale:
+                    return f"Stale ({rec_county})", "tl-badge-warn", f"Cached for {rec_county}"
+                return status, _tl_badge_class(status), ""
+            _tl_active = _eff_county if not _is_national_scope else None
+            _tl_d = st.session_state.get("drought_results")
+            _tl_f = st.session_state.get("flood_results")
+            _tl_mh = st.session_state.get("multi_hazard_results") or st.session_state.get("hotspot_results")
+            _tl_ex = st.session_state.get("exposure_results")
+            _d_status, _d_cls, _d_stale_note = _tl_card_state(_tl_d, _tl_active)
+            _f_status, _f_cls, _f_stale_note = _tl_card_state(_tl_f, _tl_active)
+            _mh_status, _mh_cls, _mh_stale_note = _tl_card_state(_tl_mh, _tl_active)
+            _ex_status, _ex_cls, _ex_stale_note = _tl_card_state(_tl_ex, _tl_active)
+            _d_val = _tl_fmt_num(_tl_d.get("drought_score") if isinstance(_tl_d, dict) else None)
+            _f_val = _tl_fmt_num(_tl_f.get("flood_score") if isinstance(_tl_f, dict) else None)
+            _mh_locs = len((_tl_mh or {}).get("ranked_locations") or []) if isinstance(_tl_mh, dict) else 0
+            _mh_val = f"{_mh_locs} {'county' if _mh_locs == 1 else 'counties'}" if isinstance(_tl_mh, dict) else "?"
+            _ex_counts = (_tl_ex or {}).get("asset_counts_total") if isinstance(_tl_ex, dict) else None
+            _ex_has_inv = bool((_tl_ex or {}).get("has_asset_inventory")) if isinstance(_tl_ex, dict) else False
+            if isinstance(_ex_counts, dict) and _ex_has_inv:
+                _ex_total = sum(int(v or 0) for v in _ex_counts.values())
+                _ex_val = f"{_ex_total} {'asset' if _ex_total == 1 else 'assets'}" 
+                _ex_badge = _ex_status
+                _ex_cls = _tl_badge_class(_ex_badge)
+            else:
+                _ex_val = "No Inventory"
+                _ex_badge = "Inventory Missing" if isinstance(_tl_ex, dict) else "Not Yet Analysed"
+                _ex_cls = "tl-badge-warn" if isinstance(_tl_ex, dict) else "tl-badge-muted"
+            _d_period = f"{(_tl_d or {}).get('start_date', '?')} ? {(_tl_d or {}).get('end_date', '?')}" if isinstance(_tl_d, dict) else "No period cached"
+            _f_period = f"{(_tl_f or {}).get('start_date', '?')} ? {(_tl_f or {}).get('end_date', '?')}" if isinstance(_tl_f, dict) else "No period cached"
+            _mh_counts = (_tl_mh or {}).get("regime_counts") or {} if isinstance(_tl_mh, dict) else {}
+            _mh_meta = f"Hotspot {_mh_counts.get('Compound Hotspot', 0)} ? Watch {_mh_counts.get('Watch', 0)} ? Insuff {_mh_counts.get('Partial / Insufficient Data', 0)}" if isinstance(_tl_mh, dict) else "Awaiting screening"
+            _ex_meta = "Upload asset inventory to score exposure" if not _ex_has_inv else f"Assessed: {(_tl_ex or {}).get('locations_assessed', 0)}"
+            _last_sec = st.session_state.get("_last_screening_sec")
+            _timing_txt = f" ? Last run {_last_sec}s" if _last_sec is not None else ""
+            _scope_txt = _tl_active or "All Kenya (National)"
+            st.markdown(f"""
+            <div class='tl-intel-wrap'>
+              <div class='tl-intel-head'><span><strong>Live Intelligence Summary</strong> ? {_scope_txt}</span><span>{_timing_txt.lstrip(' ? ')}</span></div>
+              <div class='tl-intel-grid'>
+                <div class='tl-card'><div><div class='tl-card-title'>Drought Risk</div><div class='tl-card-val'>{_d_val}</div><span class='tl-badge {_d_cls}'>{_d_status}</span></div><div class='tl-card-meta'>{_d_stale_note or _d_period}</div></div>
+                <div class='tl-card'><div><div class='tl-card-title'>Flood Risk</div><div class='tl-card-val'>{_f_val}</div><span class='tl-badge {_f_cls}'>{_f_status}</span></div><div class='tl-card-meta'>{_f_stale_note or _f_period}</div></div>
+                <div class='tl-card'><div><div class='tl-card-title'>Multi-Hazard</div><div class='tl-card-val'>{_mh_val}</div><span class='tl-badge {_mh_cls}'>{_mh_status}</span></div><div class='tl-card-meta'>{_mh_stale_note or _mh_meta}</div></div>
+                <div class='tl-card'><div><div class='tl-card-title'>Exposure</div><div class='tl-card-val'>{_ex_val}</div><span class='tl-badge {_ex_cls}'>{_ex_badge}</span></div><div class='tl-card-meta'>{_ex_stale_note or _ex_meta}</div></div>
+              </div>
+            </div>
+            """, unsafe_allow_html=True)
+
             def _norm_area(val):
                 return str(val or "").strip().casefold()
 
