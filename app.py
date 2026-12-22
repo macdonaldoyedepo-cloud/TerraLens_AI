@@ -2734,8 +2734,8 @@ if page == "Dashboard":
             .tl-intel-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:0.65rem; }
             .tl-card { background:rgba(10, 34, 48, 0.72); border:1px solid rgba(56, 189, 248, 0.22); border-radius:12px; padding:0.75rem 0.8rem; display:flex; flex-direction:column; justify-content:space-between; min-height:118px; }
             .tl-card-title { font-size:0.78rem; font-weight:600; color:#cbd5e1; letter-spacing:0.01em; line-height:1.25; }
-            .tl-card-val { font-size:1.25rem; font-weight:700; color:#f8fafc; line-height:1.18; margin:0.3rem 0 0.35rem; word-break:break-word; }
-            .tl-badge { display:inline-flex; align-items:center; gap:0.25rem; padding:0.16rem 0.5rem; border-radius:999px; font-size:0.72rem; font-weight:600; width:fit-content; max-width:100%; }
+            .tl-card-val { font-size:1.18rem; font-weight:700; color:#f8fafc; line-height:1.2; margin:0.3rem 0 0.35rem; overflow-wrap:anywhere; }
+            .tl-badge { display:inline-flex; align-items:center; gap:0.25rem; padding:0.16rem 0.5rem; border-radius:999px; font-size:0.7rem; font-weight:600; width:fit-content; white-space:nowrap; }
             .tl-badge-ok { background:rgba(16, 185, 129, 0.16); color:#6ee7b7; border:1px solid rgba(16, 185, 129, 0.35); }
             .tl-badge-warn { background:rgba(245, 158, 11, 0.16); color:#fcd34d; border:1px solid rgba(245, 158, 11, 0.35); }
             .tl-badge-muted { background:rgba(148, 163, 184, 0.16); color:#cbd5e1; border:1px solid rgba(148, 163, 184, 0.3); }
@@ -2789,8 +2789,8 @@ if page == "Dashboard":
                 _ex_badge = _ex_status
                 _ex_cls = _tl_badge_class(_ex_badge)
             else:
-                _ex_val = "Unassessed"
-                _ex_badge = "Inventory Missing" if isinstance(_tl_ex, dict) else "Not Yet Analysed"
+                _ex_val = "No Assets"
+                _ex_badge = "No Inventory" if isinstance(_tl_ex, dict) else "Not Yet Analysed"
                 _ex_cls = "tl-badge-warn" if isinstance(_tl_ex, dict) else "tl-badge-muted"
             _d_period = f"{(_tl_d or {}).get('start_date', '?')} to {(_tl_d or {}).get('end_date', '?')}" if isinstance(_tl_d, dict) else "No period cached"
             _f_period = f"{(_tl_f or {}).get('start_date', '?')} to {(_tl_f or {}).get('end_date', '?')}" if isinstance(_tl_f, dict) else "No period cached"
