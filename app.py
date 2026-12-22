@@ -2624,10 +2624,16 @@ if page == "Dashboard":
             )
             st.markdown(f"## 📍 {_panel_area}")
             if st.session_state.get("selected_county") or st.session_state.get("selected_study_area", "All Kenya") != "All Kenya":
-                if st.button("Reset to National", key="dock_reset_national", use_container_width=True):
-                    reset_to_national()
-                    st.rerun()
-
+                _reset_col, _clear_col = st.columns(2, gap="small")
+                with _reset_col:
+                    if st.button("Reset to National", key="dock_reset_national", use_container_width=True):
+                        reset_to_national()
+                        st.rerun()
+                with _clear_col:
+                    if st.button("Clear Cached Screening", key="dock_clear_cached_screening", use_container_width=True):
+                        for _k in ("drought_results", "flood_results", "hotspot_results", "multi_hazard_results", "exposure_results", "_hazard_guard_msg", "_last_screening_sec"):
+                            st.session_state.pop(_k, None)
+                        st.rerun()
             st.success("Active study area")
 
             _eff_county = _panel_county if "_panel_county" in locals() else selected_county
