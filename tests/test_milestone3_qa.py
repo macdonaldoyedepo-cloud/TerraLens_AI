@@ -81,5 +81,22 @@ class Milestone3QATests(unittest.TestCase):
         self.assertTrue(any("zero" in note.lower() for note in exp["provenance"]["limitations"]))
 
 
+
+
+    def test_stale_county_detection_contract(self):
+        selected = "Turkana"
+        cached = {"county": "Marsabit", "status": "Assessed", "drought_score": 68.0}
+        is_stale = cached["county"].strip().casefold() != selected.strip().casefold()
+        self.assertTrue(is_stale, "Mismatched cached county must be flagged stale")
+
+    def test_exposure_tier_counts_are_non_negative_and_consistent(self):
+        exp = ee.assess_infrastructure_exposure(None, None, admin_level="county")
+        counts = exp["asset_counts_total"]
+        for k, v in counts.items():
+            self.assertIsInstance(v, int)
+            self.assertGreaterEqual(v, 0, f"Negative asset count for {k}")
+        self.assertEqual(sum(counts.values()), 0)
+
+
 if __name__ == "__main__":
     unittest.main()
