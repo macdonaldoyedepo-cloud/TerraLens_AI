@@ -2835,7 +2835,6 @@ if page == "Dashboard":
             _ex_state, _ex_note, _ex_rec = _intel_status(st.session_state.get("exposure_results"), _eff_county)
 
             st.divider()
-            st.markdown("#### Live Intelligence Summary")
             _ic1, _ic2 = st.columns(2)
             with _ic1:
                 _d_score = (_d_rec or {}).get("drought_score") if _d_state in ("Available", "Partial Data") else None
