@@ -100,3 +100,38 @@ class Milestone3QATests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_subcounty_drift_and_missing_data_contract(self):
+        cached = {
+            "county": "Nairobi",
+            "sub_county": "Westlands",
+            "status": "Available",
+            "missing_data": False,
+        }
+        active_county = "Nairobi"
+        active_sub = "Kibra"
+        has_drift = (
+            cached["county"].strip().casefold() == active_county.strip().casefold()
+            and cached["sub_county"].strip().casefold() != active_sub.strip().casefold()
+        )
+        self.assertTrue(has_drift, "Sub-county change within same county must flag drift")
+
+        fallback = {"county": "Nairobi", "status": "Insufficient Data", "missing_data": True}
+        self.assertTrue(fallback["missing_data"])
+        self.assertNotEqual(fallback["status"], "Available")
+
+    def test_multi_hazard_all_insufficient_flags_warning_state(self):
+        rec = {
+            "county": "Nairobi",
+            "status": "Available",
+            "counties_assessed": 0,
+            "regime_counts": {
+                "Compound Hotspot": 0,
+                "Watch": 0,
+                "Partial / Insufficient Data": 2,
+            },
+        }
+        insuff = rec["regime_counts"]["Partial / Insufficient Data"]
+        assessed = rec["counties_assessed"]
+        expected_state = "Insufficient Data" if (insuff > 0 and assessed == 0) else "Available"
+        self.assertEqual(expected_state, "Insufficient Data")

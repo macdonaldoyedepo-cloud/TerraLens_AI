@@ -2771,6 +2771,22 @@ if page == "Dashboard":
                     return f"Scope Drift ({rec_sub})", "tl-badge-warn", f"Sub-county cached: {rec_sub}"
                 if rec.get("missing_data") or status.casefold() in ("insufficient data", "missing"):
                     return "Missing Data", "tl-badge-warn", str(rec.get("primary_driver") or age_note or "No valid observations")
+                regime_counts = rec.get("regime_counts") if isinstance(rec.get("regime_counts"), dict) else None
+                if regime_counts is not None:
+                    insuff = int(regime_counts.get("Partial / Insufficient Data") or 0)
+                    assessed = int(rec.get("counties_assessed") or 0)
+                    hotspots = int(regime_counts.get("Compound Hotspot") or 0)
+                    watch = int(regime_counts.get("Watch") or 0)
+                    if insuff > 0 and assessed == 0 and hotspots == 0 and watch == 0:
+                        return "Insufficient Data", "tl-badge-warn", age_note or "All screened counties insufficient"
+                    if insuff > 0:
+                        return "Partial Data", "tl-badge-warn", age_note or f"{insuff} insufficient"
+                counties_insuff = int(rec.get("counties_insufficient") or 0)
+                counties_assessed = int(rec.get("counties_assessed") or 0)
+                if counties_insuff > 0 and counties_assessed == 0:
+                    return "Insufficient Data", "tl-badge-warn", age_note or "No assessed counties"
+                if counties_insuff > 0:
+                    return "Partial Data", "tl-badge-warn", age_note or f"{counties_insuff} insufficient"
                 return status, _tl_badge_class(status), age_note
             _tl_active = _eff_county if not _is_national_scope else None
             _tl_d = st.session_state.get("drought_results")
