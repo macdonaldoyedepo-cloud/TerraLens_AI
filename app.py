@@ -1237,7 +1237,7 @@ def add_administrative_boundaries(
                     highlight_function=lambda feature: {
                         "weight": 3,
                         "color": "#facc15",
-                        "fillOpacity": 0.20
+                        "fillOpacity": 0.0
                     },
                     tooltip=folium.GeoJsonTooltip(
                         fields=["GAUL1_NAME"],
@@ -1293,7 +1293,7 @@ def add_administrative_boundaries(
                         "color": "#facc15" if selected else "#38bdf8",
                         "weight": 4 if selected else 1.5,
                         "fillColor": "#eab308" if selected else "#0ea5e9",
-                        "fillOpacity": 0.25 if selected else 0.04
+                        "fillOpacity": 0.0 if selected else 0.04
                     }
 
                 folium.GeoJson(
@@ -1303,7 +1303,7 @@ def add_administrative_boundaries(
                     highlight_function=lambda feature: {
                         "weight": 3,
                         "color": "#facc15",
-                        "fillOpacity": 0.25
+                        "fillOpacity": 0.0
                     },
                     tooltip=folium.GeoJsonTooltip(
                         fields=["GAUL2_NAME"],
@@ -1339,7 +1339,7 @@ def add_administrative_boundaries(
                 highlight_function=lambda feature: {
                     "color": "#facc15",
                     "weight": 3,
-                    "fillOpacity": 0.18
+                    "fillOpacity": 0.0
                 },
                 tooltip=folium.GeoJsonTooltip(
                     fields=["ward", "subcounty", "county"],
