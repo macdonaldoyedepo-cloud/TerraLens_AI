@@ -222,6 +222,18 @@ def render_reports_centre() -> None:
     sub_flood_res = st.session_state.get("subcounty_flood_results")
 
     env_res = st.session_state.get("environmental_results")
+    rainfall_res = st.session_state.get("rainfall_results")
+    _county_label = st.session_state.get("selected_study_area") or "All Kenya"
+    _subcounty_label = st.session_state.get("selected_subcounty")
+    active_study_area = (
+        f"{_subcounty_label}, {_county_label}"
+        if (
+            _subcounty_label
+            and _subcounty_label != "All sub-counties"
+            and _county_label != "All Kenya"
+        )
+        else _county_label
+    )
 
 
 
@@ -748,6 +760,18 @@ def render_reports_centre() -> None:
             "## Data Provenance, Coverage & Limitations" + NL + NL,
             "- **Primary Satellite Sources:** CHIRPS v3 Daily (`UCSB-CHC/CHIRPS/V3/DAILY_SAT`, ~5566 m), Sentinel-2 SR (`COPERNICUS/S2_SR_HARMONIZED`, 100 m reducer scale), Landsat 8/9 Collection 2 (`LANDSAT/LC08/C02/T1_L2`, `LANDSAT/LC09/C02/T1_L2`, 100 m reducer scale), Sentinel-1 SAR IW VV (30 m), SRTM DEM (90 m), and JRC Global Surface Water (>=50% permanent water mask)." + NL,
             "- **Coverage & Missing Data:** Observation counts and CHIRPS coverage ratios are reported per assessment window; missing or cloud-filtered observations are excluded rather than zero-padded." + NL,
+            (
+                lambda r: (
+                    f"- **Active Rainfall Snapshot:** Area={active_study_area}; "
+                    f"Avg={f'{float(r["average_rainfall_mm"]):.2f} mm' if r.get('average_rainfall_mm') is not None else 'N/A'}; "
+                    f"Obs={r.get('image_count') if r.get('image_count') is not None else 'N/A'}; "
+                    f"Coverage={(r.get('coverage_percentage') if r.get('coverage_percentage') is not None else r.get('valid_coverage_percentage')) if (r.get('coverage_percentage') is not None or r.get('valid_coverage_percentage') is not None) else 'N/A'}; "
+                    f"MissingMonths={r.get('missing_month_count') if r.get('missing_month_count') is not None else 'N/A'}."
+                    + NL
+                    if isinstance(r, dict)
+                    else ""
+                )
+            )(rainfall_res),
             "- **Key Limitations:** Satellite Land Surface Temperature measures surface skin temperature rather than near-surface air temperature; standardized rainfall anomaly (SPI z-score) requires sufficient historical baseline years; SAR flood screening requires validation against flood extents, ground truth, or river gauges." + NL + NL,
         ]
     )
@@ -767,6 +791,10 @@ def render_reports_centre() -> None:
         "subcounty_flood": sub_flood_res,
 
         "contrasting_rainfall": ai_rows,
+
+        "study_area": active_study_area,
+
+        "rainfall": rainfall_res,
 
         "environmental": env_res,
 
