@@ -2841,17 +2841,6 @@ if page == "Dashboard":
             _ex_state, _ex_note, _ex_rec = _intel_status(st.session_state.get("exposure_results"), _eff_county)
 
             st.divider()
-            _ic1, _ic2 = st.columns(2)
-            with _ic1:
-                _d_score = (_d_rec or {}).get("drought_score") if _d_state in ("Available", "Partial Data") else None
-                _d_sev = (_d_rec or {}).get("severity") or _d_state
-                _d_period = f"{_d_rec.get('start_date', '?')} to {_d_rec.get('end_date', '?')}" if _d_rec and _d_rec.get("start_date") else "No period cached"
-                if _ex_rec:
-                    st.caption(f"Insuff: {_ex_rec.get('insufficient_data_count', 0)} | Assessed: {_ex_rec.get('locations_assessed', len(_ex_rows))}")
-                else:
-                    st.caption(f"Status: {_ex_note or _ex_state}")
-
-            st.divider()
 
             st.markdown("### Intelligence Module Status")
 
