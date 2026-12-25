@@ -208,7 +208,7 @@ def _render_multi_hazard_map(
 
             "Basemap layer",
 
-            options=["Satellite Imagery", "OpenStreetMap", "CartoDB Positron"],
+            options=["Satellite Imagery", "OpenStreetMap", "Topo Map"],
 
             index=0,
 
@@ -549,21 +549,17 @@ def _render_multi_hazard_map(
 
 
 
+
+
+
     folium.TileLayer(
-
-        tiles="CartoDB positron",
-
-        name="CartoDB Positron",
-
+        tiles="https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}",
+        attr="Esri WorldTopoMap",
+        name="Topo Map",
         overlay=False,
-
         control=True,
-
-        show=(basemap_choice == "CartoDB Positron"),
-
+        show=(basemap_choice == "Topo Map"),
     ).add_to(m)
-
-
 
     folium.GeoJson(
 
