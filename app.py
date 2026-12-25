@@ -1594,27 +1594,28 @@ with st.sidebar:
 
         st.warning("Not checked")
 
-    if st.button(
-        "Connect to Earth Engine",
-        use_container_width=True,
-        type="primary"
-    ):
-
-        with st.spinner(
-            "Connecting to Google Earth Engine..."
+    if not st.session_state.gee_connected:
+        if st.button(
+            "Connect to Earth Engine",
+            use_container_width=True,
+            type="primary"
         ):
 
-            connected, message = check_earth_engine()
+            with st.spinner(
+                "Connecting to Google Earth Engine..."
+            ):
 
-        if connected:
+                connected, message = check_earth_engine()
 
-            st.success(message)
+            if connected:
 
-            st.rerun()
+                st.success(message)
 
-        else:
+                st.rerun()
 
-            st.error(message)
+            else:
+
+                st.error(message)
 
     if st.session_state.gee_connection_checked:
 
