@@ -674,6 +674,9 @@ def render_ai_analysis_centre() -> None:
     ai_rows = st.session_state.get("rain_contrast_comparison_rows") or []
 
     rf_res = st.session_state.get("county_rainfall_results")
+    # TERRALENS_RF_MISSING_GUARD_V2
+    if isinstance(rf_res, dict) and int(rf_res.get("missing_county_count") or 0) > 0:
+        st.caption(f"Rainfall batch note: {int(rf_res.get('missing_county_count'))} county/counties missing data.")
 
     drought_res = st.session_state.get("drought_results")
 
