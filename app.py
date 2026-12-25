@@ -1397,11 +1397,18 @@ def create_base_map(
     map_object = folium.Map(
         location=[latitude, longitude],
         zoom_start=zoom,
+        tiles=None,
+        control_scale=True,
+    )
+
+    folium.TileLayer(
         tiles="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
         attr="Esri WorldImagery",
         name="Satellite Imagery",
-        control_scale=True,
-    )
+        overlay=False,
+        control=True,
+        show=True,
+    ).add_to(map_object)
 
     try:
         folium.TileLayer(
