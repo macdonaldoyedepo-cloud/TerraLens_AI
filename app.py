@@ -5123,11 +5123,14 @@ elif page == "Environmental Intelligence":
 
     st.subheader("Environmental Study Area")
 
+    _subcounty_val = st.session_state.get("selected_subcounty")
+    if not _subcounty_val and "selected_subcounty" in locals():
+        _subcounty_val = selected_subcounty
     _env_area_label = (
-        f"{selected_subcounty}, {selected_area}"
+        f"{_subcounty_val}, {selected_area}"
         if (
-            selected_subcounty
-            and selected_subcounty != "All sub-counties"
+            _subcounty_val
+            and _subcounty_val != "All sub-counties"
             and selected_area != "All Kenya"
         )
         else selected_area
