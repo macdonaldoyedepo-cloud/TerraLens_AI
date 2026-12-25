@@ -97,10 +97,6 @@ class Milestone3QATests(unittest.TestCase):
             self.assertGreaterEqual(v, 0, f"Negative asset count for {k}")
         self.assertEqual(sum(counts.values()), 0)
 
-
-if __name__ == "__main__":
-    unittest.main()
-
     def test_subcounty_drift_and_missing_data_contract(self):
         cached = {
             "county": "Nairobi",
@@ -135,3 +131,7 @@ if __name__ == "__main__":
         assessed = rec["counties_assessed"]
         expected_state = "Insufficient Data" if (insuff > 0 and assessed == 0) else "Available"
         self.assertEqual(expected_state, "Insufficient Data")
+
+
+if __name__ == "__main__":
+    unittest.main()
