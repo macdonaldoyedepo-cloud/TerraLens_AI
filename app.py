@@ -5123,8 +5123,17 @@ elif page == "Environmental Intelligence":
 
     st.subheader("Environmental Study Area")
 
+    _env_area_label = (
+        f"{selected_subcounty}, {selected_area}"
+        if (
+            selected_subcounty
+            and selected_subcounty != "All sub-counties"
+            and selected_area != "All Kenya"
+        )
+        else selected_area
+    )
     st.info(
-        f"Current study area: **{selected_area}**"
+        f"Current study area: **{_env_area_label}**"
     )
 
     st.caption(
