@@ -1399,6 +1399,7 @@ def create_base_map(
         zoom_start=zoom,
         tiles=None,
         control_scale=True,
+        prefer_canvas=True,
     )
 
     folium.TileLayer(
@@ -1408,6 +1409,20 @@ def create_base_map(
         overlay=False,
         control=True,
         show=True,
+        max_zoom=19,
+        detect_retina=True,
+    ).add_to(map_object)
+
+    folium.TileLayer(
+        tiles="https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",
+        attr="Esri Reference",
+        name="Place Labels",
+        overlay=True,
+        control=True,
+        show=True,
+        opacity=0.85,
+        max_zoom=19,
+        detect_retina=True,
     ).add_to(map_object)
 
     try:
@@ -1417,7 +1432,10 @@ def create_base_map(
             overlay=False,
             control=True,
             show=False,
+            max_zoom=19,
+            detect_retina=True,
         ).add_to(map_object)
+        folium.LayerControl(position="topright", collapsed=True).add_to(map_object)
     except Exception:
         pass
 
