@@ -2740,7 +2740,7 @@ if page == "Dashboard":
             .tl-intel-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:0.65rem; }
             .tl-card { background:rgba(10, 34, 48, 0.72); border:1px solid rgba(56, 189, 248, 0.22); border-radius:12px; padding:0.75rem 0.8rem; display:flex; flex-direction:column; justify-content:space-between; min-height:118px; }
             .tl-card-title { font-size:0.78rem; font-weight:600; color:#cbd5e1; letter-spacing:0.01em; line-height:1.25; }
-            .tl-card-val { font-size:1.18rem; font-weight:700; color:#f8fafc; line-height:1.2; margin:0.3rem 0 0.35rem; overflow-wrap:anywhere; }
+            .tl-card-val { font-size:1.05rem; font-weight:700; color:#f8fafc; line-height:1.2; margin:0.3rem 0 0.35rem; overflow-wrap:anywhere;  white-space:nowrap; }
             .tl-badge { display:inline-flex; align-items:center; gap:0.25rem; padding:0.16rem 0.5rem; border-radius:999px; font-size:0.7rem; font-weight:600; width:fit-content; white-space:nowrap; }
             .tl-badge-ok { background:rgba(16, 185, 129, 0.16); color:#6ee7b7; border:1px solid rgba(16, 185, 129, 0.35); }
             .tl-badge-warn { background:rgba(245, 158, 11, 0.16); color:#fcd34d; border:1px solid rgba(245, 158, 11, 0.35); }
