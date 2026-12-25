@@ -1397,21 +1397,13 @@ def create_base_map(
     map_object = folium.Map(
         location=[latitude, longitude],
         zoom_start=zoom,
-        tiles=None,
+        tiles="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+        attr="Esri WorldImagery",
+        name="Satellite Imagery",
         control_scale=True,
     )
 
     try:
-        from folium.plugins import Fullscreen, MeasureControl
-
-        folium.TileLayer(
-            tiles="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-            attr="Esri WorldImagery",
-            name="Satellite Imagery",
-            overlay=False,
-            control=True,
-            show=True,
-        ).add_to(map_object)
         folium.TileLayer(
             tiles="OpenStreetMap",
             name="Street Map",
@@ -1426,25 +1418,9 @@ def create_base_map(
             control=True,
             show=False,
         ).add_to(map_object)
-        folium.TileLayer(
-            tiles="CartoDB dark_matter",
-            name="Dark Canvas (Fallback)",
-            overlay=False,
-            control=True,
-            show=False,
-        ).add_to(map_object)
-
         folium.LayerControl(position="topright", collapsed=True).add_to(map_object)
-        Fullscreen(position="topleft").add_to(map_object)
-        MeasureControl(
-            position="topleft",
-            primary_length_unit="kilometers",
-            secondary_length_unit="meters",
-            primary_area_unit="sqkilometers",
-            secondary_area_unit="hectares",
-        ).add_to(map_object)
     except Exception:
-        folium.TileLayer(tiles="OpenStreetMap", name="Street Map Fallback").add_to(map_object)
+        pass
 
     return map_object
 
