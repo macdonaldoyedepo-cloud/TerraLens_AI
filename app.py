@@ -1399,7 +1399,6 @@ def create_base_map(
         zoom_start=zoom,
         tiles=None,
         control_scale=True,
-        prefer_canvas=True,
     )
 
     folium.TileLayer(
@@ -1409,20 +1408,6 @@ def create_base_map(
         overlay=False,
         control=True,
         show=True,
-        max_zoom=19,
-        detect_retina=True,
-    ).add_to(map_object)
-
-    folium.TileLayer(
-        tiles="https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",
-        attr="Esri Reference",
-        name="Place Labels",
-        overlay=True,
-        control=True,
-        show=True,
-        opacity=0.85,
-        max_zoom=19,
-        detect_retina=True,
     ).add_to(map_object)
 
     try:
@@ -1432,8 +1417,13 @@ def create_base_map(
             overlay=False,
             control=True,
             show=False,
-            max_zoom=19,
-            detect_retina=True,
+        ).add_to(map_object)
+        folium.TileLayer(
+            tiles="CartoDB positron",
+            name="Light Map",
+            overlay=False,
+            control=True,
+            show=False,
         ).add_to(map_object)
         folium.LayerControl(position="topright", collapsed=True).add_to(map_object)
     except Exception:
@@ -1913,6 +1903,13 @@ def _apply_gis_tools(map_obj, include_draw=True):
             control=True,
             show=False,
         ).add_to(map_obj)
+        folium.TileLayer(
+            tiles="CartoDB positron",
+            name="Light Map",
+            overlay=False,
+            control=True,
+            show=False,
+        ).add_to(map_obj)
 
         Fullscreen(position="topleft").add_to(map_obj)
         MeasureControl(
@@ -2314,13 +2311,17 @@ if page == "Dashboard":
             # DISPLAY INTERACTIVE MAP
             # ------------------------------------------------
 
-            dashboard_map_data = st_folium(
-                dashboard_map,
-                width=750,
-                height=620,
-                returned_objects=["last_object_clicked", "last_clicked"],
-                key="dashboard_geospatial_map"
-            )
+            try:
+                dashboard_map_data = st_folium(
+                    dashboard_map,
+                    width=750,
+                    height=620,
+                    returned_objects=["last_object_clicked", "last_clicked"],
+                    key="dashboard_geospatial_map"
+                )
+            except Exception as _map_err:
+                dashboard_map_data = None
+                st.warning(f"Map canvas fallback: {_map_err}")
             _telemetry_boundaries = load_kenya_boundaries()[0] if bool(st.session_state.get("gee_connected")) else None
             _telemetry_polys = len(_telemetry_boundaries.get("features", [])) if isinstance(_telemetry_boundaries, dict) else 0
             if st.session_state.get("show_click_debug", False):
