@@ -1418,14 +1418,6 @@ def create_base_map(
             control=True,
             show=False,
         ).add_to(map_object)
-        folium.TileLayer(
-            tiles="CartoDB positron",
-            name="Light Map",
-            overlay=False,
-            control=True,
-            show=False,
-        ).add_to(map_object)
-        folium.LayerControl(position="topright", collapsed=True).add_to(map_object)
     except Exception:
         pass
 
@@ -1903,15 +1895,6 @@ def _apply_gis_tools(map_obj, include_draw=True):
             control=True,
             show=False,
         ).add_to(map_obj)
-        folium.TileLayer(
-            tiles="CartoDB positron",
-            name="Light Map",
-            overlay=False,
-            control=True,
-            show=False,
-        ).add_to(map_obj)
-
-        Fullscreen(position="topleft").add_to(map_obj)
         MeasureControl(
             position="topleft",
             primary_length_unit="kilometers",
