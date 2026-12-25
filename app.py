@@ -5914,16 +5914,18 @@ elif page == "Environmental Intelligence":
 
         with rainfall_metric1:
 
+            _avg_rf = rainfall_results.get("average_rainfall_mm")
             st.metric(
                 "Average Accumulated Rainfall",
-                f"{rainfall_results['average_rainfall_mm']:.2f} mm"
+                f"{float(_avg_rf):.2f} mm" if _avg_rf is not None else "N/A"
             )
 
         with rainfall_metric2:
 
+            _img_cnt = rainfall_results.get("image_count")
             st.metric(
                 "Daily Observations",
-                rainfall_results["image_count"]
+                _img_cnt if _img_cnt is not None else "N/A"
             )
 
         with rainfall_metric3:
@@ -5938,6 +5940,24 @@ elif page == "Environmental Intelligence":
             "of the summed rainfall estimates across the selected "
             "study area and period."
         )
+
+        # TERRALENS_RF_COVERAGE_GUARD_V1
+        _req_m = rainfall_results.get("requested_month_count")
+        _miss_m = rainfall_results.get("missing_month_count")
+        _cov_pct = rainfall_results.get("coverage_percentage")
+        if _req_m is not None or _miss_m is not None or _cov_pct is not None:
+            _cov_txt = f"{float(_cov_pct):.2f}%" if _cov_pct is not None else "N/A"
+            _miss_val = int(_miss_m or 0)
+            _req_val = int(_req_m or 0)
+            if _miss_val > 0:
+                st.warning(
+                    f"Partial rainfall period: {_cov_txt} coverage "
+                    f"({_miss_val} of {_req_val} months missing)."
+                )
+            else:
+                st.caption(
+                    f"Rainfall coverage: {_cov_txt} ({_req_val} months requested)."
+                )
 
         # ----------------------------------------------------
         # RAINFALL MAP
