@@ -2702,14 +2702,15 @@ if page == "Dashboard":
                             _cache_engine_result("hotspot_results", _mh_res, county=_county_norm)
                             _cache_engine_result("multi_hazard_results", _mh_res, county=_county_norm)
                         except Exception as _exc:
-                            _cache_engine_result("hotspot_results", {"county": _county_norm, "status": "Insufficient Data", "primary_driver": str(_exc)}, county=_county_norm)
+                            _cache_engine_result("hotspot_results", {"county": _county_norm, "sub_county": _eff_sub, "start_date": _s_iso, "end_date": _e_iso, "status": "Insufficient Data", "missing_data": True, "primary_driver": str(_exc)}, county=_county_norm)
                         _status.write("4/4 Assessing infrastructure exposure...")
                         try:
                             _ex_res = _ee.assess_infrastructure_exposure(_d_rows, _f_rows, admin_level="county", assets_source=None)
                             _ex_res["county"] = _county_norm
+                            _ex_res["sub_county"] = _eff_sub
                             _cache_engine_result("exposure_results", _ex_res, county=_county_norm)
                         except Exception as _exc:
-                            _cache_engine_result("exposure_results", {"county": _county_norm, "status": "Insufficient Data", "primary_driver": str(_exc)}, county=_county_norm)
+                            _cache_engine_result("exposure_results", {"county": _county_norm, "sub_county": _eff_sub, "start_date": _s_iso, "end_date": _e_iso, "status": "Insufficient Data", "missing_data": True, "has_asset_inventory": False, "primary_driver": str(_exc)}, county=_county_norm)
                         _elapsed = _t.perf_counter() - _t0
                         st.session_state["_last_screening_sec"] = round(_elapsed, 1)
                         _status.update(label=f"Completed {_county_norm} in {_elapsed:.1f}s", state="complete", expanded=False)
@@ -2754,24 +2755,32 @@ if page == "Dashboard":
                 if any(k in low for k in ("not yet", "partial", "none")):
                     return "tl-badge-muted"
                 return "tl-badge-ok"
-            def _tl_card_state(rec, active_county):
+            def _tl_card_state(rec, active_county, active_sub=None):
                 if not isinstance(rec, dict) or not rec:
                     return "Not Yet Analysed", "tl-badge-muted", "Run screening to populate"
                 rec_county = str(rec.get("county") or "").strip()
+                rec_sub = str(rec.get("sub_county") or "").strip()
                 stale = bool(active_county and rec_county and _tl_norm_county(rec_county) != _tl_norm_county(active_county))
+                sub_drift = bool(not stale and active_sub and rec_sub and _tl_norm_county(rec_sub) != _tl_norm_county(active_sub))
                 status = str(rec.get("status") or rec.get("severity") or "Available").strip()
+                fetched_at = str(rec.get("cached_at") or rec.get("timestamp") or "").strip()
+                age_note = f"Cached {fetched_at[:16].replace('T', ' ')} UTC" if fetched_at else ""
                 if stale:
                     return f"Stale ({rec_county})", "tl-badge-warn", f"Cached for {rec_county}"
-                return status, _tl_badge_class(status), ""
+                if sub_drift:
+                    return f"Scope Drift ({rec_sub})", "tl-badge-warn", f"Sub-county cached: {rec_sub}"
+                if rec.get("missing_data") or status.casefold() in ("insufficient data", "missing"):
+                    return "Missing Data", "tl-badge-warn", str(rec.get("primary_driver") or age_note or "No valid observations")
+                return status, _tl_badge_class(status), age_note
             _tl_active = _eff_county if not _is_national_scope else None
             _tl_d = st.session_state.get("drought_results")
             _tl_f = st.session_state.get("flood_results")
             _tl_mh = st.session_state.get("multi_hazard_results") or st.session_state.get("hotspot_results")
             _tl_ex = st.session_state.get("exposure_results")
-            _d_status, _d_cls, _d_stale_note = _tl_card_state(_tl_d, _tl_active)
-            _f_status, _f_cls, _f_stale_note = _tl_card_state(_tl_f, _tl_active)
-            _mh_status, _mh_cls, _mh_stale_note = _tl_card_state(_tl_mh, _tl_active)
-            _ex_status, _ex_cls, _ex_stale_note = _tl_card_state(_tl_ex, _tl_active)
+            _d_status, _d_cls, _d_stale_note = _tl_card_state(_tl_d, _tl_active, _eff_sub)
+            _f_status, _f_cls, _f_stale_note = _tl_card_state(_tl_f, _tl_active, _eff_sub)
+            _mh_status, _mh_cls, _mh_stale_note = _tl_card_state(_tl_mh, _tl_active, _eff_sub)
+            _ex_status, _ex_cls, _ex_stale_note = _tl_card_state(_tl_ex, _tl_active, _eff_sub)
             _d_val = _tl_fmt_num(_tl_d.get("drought_score") if isinstance(_tl_d, dict) else None)
             _f_val = _tl_fmt_num(_tl_f.get("flood_score") if isinstance(_tl_f, dict) else None)
             _mh_locs = len((_tl_mh or {}).get("ranked_locations") or []) if isinstance(_tl_mh, dict) else 0
@@ -2780,13 +2789,17 @@ if page == "Dashboard":
             _ex_has_inv = bool((_tl_ex or {}).get("has_asset_inventory")) if isinstance(_tl_ex, dict) else False
             if isinstance(_ex_counts, dict) and _ex_has_inv:
                 _ex_total = sum(int(v or 0) for v in _ex_counts.values())
-                _ex_val = f"{_ex_total} {'asset' if _ex_total == 1 else 'assets'}" 
+                _ex_val = f"{_ex_total} {'asset' if _ex_total == 1 else 'assets'}"
                 _ex_badge = _ex_status
                 _ex_cls = _tl_badge_class(_ex_badge)
             else:
                 _ex_val = "No Assets"
-                _ex_badge = "No Inventory" if isinstance(_tl_ex, dict) else "Not Yet Analysed"
-                _ex_cls = "tl-badge-warn" if isinstance(_tl_ex, dict) else "tl-badge-muted"
+                if isinstance(_tl_ex, dict) and (_ex_status.startswith("Stale") or _ex_status.startswith("Scope Drift") or _ex_status == "Missing Data"):
+                    _ex_badge = _ex_status
+                    _ex_cls = "tl-badge-warn"
+                else:
+                    _ex_badge = "No Inventory" if isinstance(_tl_ex, dict) else "Not Yet Analysed"
+                    _ex_cls = "tl-badge-warn" if isinstance(_tl_ex, dict) else "tl-badge-muted"
             _d_period = f"{(_tl_d or {}).get('start_date', '?')} to {(_tl_d or {}).get('end_date', '?')}" if isinstance(_tl_d, dict) else "No period cached"
             _f_period = f"{(_tl_f or {}).get('start_date', '?')} to {(_tl_f or {}).get('end_date', '?')}" if isinstance(_tl_f, dict) else "No period cached"
             _mh_counts = (_tl_mh or {}).get("regime_counts") or {} if isinstance(_tl_mh, dict) else {}
