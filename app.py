@@ -1395,40 +1395,46 @@ def create_base_map(
 ):
 
     map_object = folium.Map(
-
         location=[latitude, longitude],
-
         zoom_start=zoom,
-
-        tiles="CartoDB dark_matter",
-
-        control_scale=True
-
+        tiles=None,
+        control_scale=True,
     )
 
     try:
         from folium.plugins import Fullscreen, MeasureControl
 
         folium.TileLayer(
+            tiles="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+            attr="Esri WorldImagery",
+            name="Satellite Imagery",
+            overlay=False,
+            control=True,
+            show=True,
+        ).add_to(map_object)
+        folium.TileLayer(
             tiles="OpenStreetMap",
             name="Street Map",
             overlay=False,
             control=True,
+            show=False,
         ).add_to(map_object)
         folium.TileLayer(
             tiles="CartoDB positron",
             name="Light Map",
             overlay=False,
             control=True,
+            show=False,
         ).add_to(map_object)
         folium.TileLayer(
-            tiles="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-            attr="Esri WorldImagery",
-            name="Satellite Imagery",
+            tiles="CartoDB dark_matter",
+            name="Dark Canvas (Fallback)",
             overlay=False,
             control=True,
+            show=False,
         ).add_to(map_object)
 
+        folium.LayerControl(position="topright", collapsed=True).add_to(map_object)
         Fullscreen(position="topleft").add_to(map_object)
         MeasureControl(
             position="topleft",
@@ -1438,7 +1444,7 @@ def create_base_map(
             secondary_area_unit="hectares",
         ).add_to(map_object)
     except Exception:
-        pass
+        folium.TileLayer(tiles="OpenStreetMap", name="Street Map Fallback").add_to(map_object)
 
     return map_object
 
@@ -1900,15 +1906,26 @@ def _apply_gis_tools(map_obj, include_draw=True):
         from folium.plugins import Draw, Fullscreen, MeasureControl
 
         folium.TileLayer(
-            tiles="CartoDB positron",
-            name="Light Map",
-            control=True,
-        ).add_to(map_obj)
-        folium.TileLayer(
             tiles="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
             attr="Esri WorldImagery",
             name="Satellite Imagery",
+            overlay=False,
             control=True,
+            show=True,
+        ).add_to(map_obj)
+        folium.TileLayer(
+            tiles="OpenStreetMap",
+            name="Street Map",
+            overlay=False,
+            control=True,
+            show=False,
+        ).add_to(map_obj)
+        folium.TileLayer(
+            tiles="CartoDB positron",
+            name="Light Map",
+            overlay=False,
+            control=True,
+            show=False,
         ).add_to(map_obj)
 
         Fullscreen(position="topleft").add_to(map_obj)
