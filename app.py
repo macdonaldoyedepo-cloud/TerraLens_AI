@@ -2319,11 +2319,12 @@ if page == "Dashboard":
             )
             _telemetry_boundaries = load_kenya_boundaries()[0] if bool(st.session_state.get("gee_connected")) else None
             _telemetry_polys = len(_telemetry_boundaries.get("features", [])) if isinstance(_telemetry_boundaries, dict) else 0
-            st.caption(
-                f"Map telemetry: polys={_telemetry_polys} | "
-                f"clicked={(dashboard_map_data or {}).get('last_clicked')} | "
-                f"obj={(dashboard_map_data or {}).get('last_object_clicked')} | "
-                f"county={st.session_state.get('selected_county')}"
+            if st.session_state.get("show_click_debug", False):
+                st.caption(
+                    f"Map telemetry: polys={_telemetry_polys} | "
+                    f"clicked={(dashboard_map_data or {}).get('last_clicked')} | "
+                    f"obj={(dashboard_map_data or {}).get('last_object_clicked')} | "
+                    f"county={st.session_state.get('selected_county')}"
             )
 
             # ------------------------------------------------
