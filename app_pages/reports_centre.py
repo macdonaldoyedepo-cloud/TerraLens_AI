@@ -527,7 +527,9 @@ def render_reports_centre() -> None:
         or _rf_end
         or "N/A"
     )
-    generated_at = datetime.now().strftime("%Y-%m-%d %H:%M EAT")
+    from datetime import timezone as _tz, timedelta as _td
+    _eat_now = datetime.now(_tz.utc) + _td(hours=3)
+    generated_at = _eat_now.strftime("%Y-%m-%d %H:%M EAT")
 
 
 

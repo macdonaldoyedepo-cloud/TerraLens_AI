@@ -2137,7 +2137,7 @@ if page == "Dashboard":
                 font-size: 12px;
                 font-weight: 700;
             ">
-                Study Area: {selected_area}
+                Study Area: {(f"{st.session_state.get('selected_subcounty')}, {selected_area}" if (st.session_state.get('selected_subcounty') and st.session_state.get('selected_subcounty') != 'All sub-counties' and selected_area != 'All Kenya') else selected_area)}
             </span>
 
             <span style="
@@ -2957,7 +2957,7 @@ if page == "Dashboard":
     ]
     _ready_modules = [name for name, k in _module_keys if isinstance(st.session_state.get(k), dict) and bool(st.session_state.get(k))]
     ov1, ov2, ov3, ov4 = st.columns(4)
-    ov1.metric("Active Scope", selected_area)
+    ov1.metric("Active Scope", (f"{st.session_state.get('selected_subcounty')}, {selected_area}" if (st.session_state.get('selected_subcounty') and st.session_state.get('selected_subcounty') != 'All sub-counties' and selected_area != 'All Kenya') else selected_area))
     ov2.metric("Modules Ready", f"{len(_ready_modules)} / {len(_module_keys)}")
     ov3.metric("GEE Connection", connection_status)
     ov4.metric("Last Analysis", last_analysis_display)
