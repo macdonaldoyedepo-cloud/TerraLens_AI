@@ -2391,6 +2391,8 @@ if page == "Dashboard":
                         ).add_to(dashboard_map)
                 except Exception:
                     pass
+                _dash_sig = f"{st.session_state.get('selected_county')}|{st.session_state.get('selected_subcounty')}|{st.session_state.get('selected_satellite_layer')}"
+                st.session_state["_tl_last_dash_sig"] = _dash_sig
                 dashboard_map_data = st_folium(
                     dashboard_map,
                     use_container_width=True,
