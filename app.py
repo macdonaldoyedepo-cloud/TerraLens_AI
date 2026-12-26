@@ -2337,6 +2337,17 @@ if page == "Dashboard":
             # ------------------------------------------------
 
             try:
+                try:
+                    from folium.plugins import Fullscreen as _TlFullscreen
+                    if not any(isinstance(c, _TlFullscreen) for c in dashboard_map._children.values()):
+                        _TlFullscreen(
+                            position="topleft",
+                            title="View map in fullscreen",
+                            title_cancel="Exit fullscreen",
+                            force_separate_button=True,
+                        ).add_to(dashboard_map)
+                except Exception:
+                    pass
                 dashboard_map_data = st_folium(
                     dashboard_map,
                     use_container_width=True,
