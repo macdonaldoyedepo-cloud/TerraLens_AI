@@ -1470,6 +1470,9 @@ def add_satellite_basemaps(map_object, include_topo=False):
         overlay=False,
         control=True,
         show=True,
+        max_zoom=20,
+        max_native_zoom=19,
+        detect_retina=True,
     ).add_to(map_object)
     folium.TileLayer(
         tiles="OpenStreetMap",
@@ -1506,6 +1509,16 @@ def display_folium_map(
     except Exception:
         pass
 
+    st.markdown(
+        """
+        <style>
+        .stCustomComponentV1 iframe, .leaflet-tile-pane img {
+            image-rendering: auto;
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
     return st_folium(
 
         map_object,
