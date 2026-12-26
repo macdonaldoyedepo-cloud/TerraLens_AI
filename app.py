@@ -1503,6 +1503,119 @@ def _tl_safe_fragment(func):
     """Wrap secondary UI panels in st.fragment when supported by Streamlit."""
     frag = getattr(st, "fragment", None)
     return frag(func) if callable(frag) else func
+
+
+REFERENCE_LANDMARKS_BY_COUNTY = {
+    "Nairobi": {
+        "major_buildings": [
+            {"name": "KICC", "lat": -1.2884, "lon": 36.8233, "note": "Major landmark / CBD"},
+            {"name": "Sarit Centre", "lat": -1.2612, "lon": 36.8024, "note": "Westlands commercial hub"},
+            {"name": "Junction Mall", "lat": -1.2986, "lon": 36.7626, "note": "Ngong Rd / Dagoretti corridor"},
+            {"name": "Toi Market Hub", "lat": -1.3008, "lon": 36.7875, "note": "Woodley / Kibra edge"},
+        ],
+        "dcs_offices": [
+            {"name": "Dagoretti Sub-County DCC / DO Office", "lat": -1.2995, "lon": 36.7565, "note": "Administrative / DC reference"},
+            {"name": "Kibra Sub-County Commissioner Office", "lat": -1.3125, "lon": 36.7870, "note": "Sub-county administration"},
+            {"name": "Nairobi County City Hall", "lat": -1.2864, "lon": 36.8219, "note": "County headquarters"},
+        ],
+        "police_stations": [
+            {"name": "Kilimani Police Station", "lat": -1.2921, "lon": 36.7850, "note": "Police station"},
+            {"name": "Lang'ata / Hardy Area Police", "lat": -1.3410, "lon": 36.7740, "note": "Southern corridor"},
+            {"name": "Mutuini / Dagoretti Police Post", "lat": -1.2840, "lon": 36.7260, "note": "Dagoretti area"},
+        ],
+        "major_roads": [
+            {
+                "name": "Ngong Road",
+                "coords": [[-1.2885, 36.8165], [-1.2986, 36.7626], [-1.3150, 36.7180]],
+            },
+            {
+                "name": "Mombasa Road (A109)",
+                "coords": [[-1.3005, 36.8275], [-1.3250, 36.8620], [-1.3560, 36.9120]],
+            },
+            {
+                "name": "Uhuru Highway",
+                "coords": [[-1.2680, 36.8105], [-1.2905, 36.8215], [-1.3040, 36.8270]],
+            },
+        ],
+    }
+}
+
+
+def add_reference_landmarks_layer(map_object, county=None, subcounty=None, show=False, split_groups=True):
+    """Add a toggleable reference layer for major buildings, roads, DCs, and police stations."""
+    try:
+        from folium import FeatureGroup, Marker, PolyLine, Icon
+        from folium.elements import MacroElement
+        from jinja2 import Template
+    except Exception:
+        return map_object
+
+    county_key = (county or "Nairobi").strip()
+    data = REFERENCE_LANDMARKS_BY_COUNTY.get(county_key) or REFERENCE_LANDMARKS_BY_COUNTY["Nairobi"]
+
+    # Create a dedicated pane beneath top boundary/tooltip panes (note: opaque base tiles still cover lower panes)
+    pane_css = MacroElement()
+    pane_css._template = Template("""
+        {% macro script(this, kwargs) %}
+            if (!{{ this._parent.get_name() }}.getPane('tl_landmarks_pane')) {
+                var p = {{ this._parent.get_name() }}.createPane('tl_landmarks_pane');
+                p.style.zIndex = 350;
+            }
+        {% endmacro %}
+    """)
+    map_object.get_root().add_child(pane_css)
+
+    categories = [
+        ("major_buildings", "Major Buildings", "Major Building", "building", "blue"),
+        ("dcs_offices", "DCs & Admin Offices", "DC / Admin Office", "university", "purple"),
+        ("police_stations", "Police Stations", "Police Station", "shield", "red"),
+    ]
+
+    if split_groups:
+        groups = {
+            key: FeatureGroup(name=group_name, show=show, control=True)
+            for key, group_name, _, _, _ in categories
+        }
+        roads_fg = FeatureGroup(name="Major Roads", show=show, control=True)
+    else:
+        combined_fg = FeatureGroup(name="Reference Landmarks (Buildings, Roads, DCs, Police)", show=show, control=True)
+        groups = {key: combined_fg for key, _, _, _, _ in categories}
+        roads_fg = combined_fg
+
+    for key, _, label, icon_name, color in categories:
+        target_fg = groups[key]
+        for item in data.get(key, []):
+            popup_txt = f"<b>{item['name']}</b><br>{label}"
+            if subcounty:
+                popup_txt += f" ? Filter: {subcounty}"
+            if item.get("note"):
+                popup_txt += f"<br><small>{item['note']}</small>"
+            Marker(
+                location=[item["lat"], item["lon"]],
+                tooltip=f"{label}: {item['name']}",
+                popup=popup_txt,
+                pane="tl_landmarks_pane",
+                icon=Icon(color=color, icon=icon_name, prefix="fa"),
+            ).add_to(target_fg)
+
+    for road in data.get("major_roads", []):
+        PolyLine(
+            locations=road["coords"],
+            color="#f59e0b",
+            weight=4,
+            opacity=0.85,
+            tooltip=f"Major Road: {road['name']}",
+            pane="tl_landmarks_pane",
+        ).add_to(roads_fg)
+
+    if split_groups:
+        for fg in groups.values():
+            fg.add_to(map_object)
+        roads_fg.add_to(map_object)
+    else:
+        combined_fg.add_to(map_object)
+    return map_object
+
 def display_folium_map(
     map_object,
     height=580,
@@ -1530,6 +1643,12 @@ def display_folium_map(
             ).add_to(map_object)
     except Exception:
         pass
+    add_reference_landmarks_layer(
+        map_object,
+        county=st.session_state.get("selected_county"),
+        subcounty=st.session_state.get("selected_subcounty"),
+        show=False,
+    )
     if not st.session_state.get("_tl_map_css_injected", False):
         st.markdown(
             """
@@ -2380,6 +2499,16 @@ if page == "Dashboard":
             # ------------------------------------------------
 
             try:
+                try:
+                    add_reference_landmarks_layer(
+                        dashboard_map,
+                        county=st.session_state.get("selected_county"),
+                        subcounty=st.session_state.get("selected_subcounty"),
+                        show=False,
+                        split_groups=True,
+                    )
+                except Exception:
+                    pass
                 try:
                     from folium.plugins import Fullscreen as _TlFullscreen
                     if not any(isinstance(c, _TlFullscreen) for c in dashboard_map._children.values()):
