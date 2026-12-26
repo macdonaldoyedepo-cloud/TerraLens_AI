@@ -509,30 +509,24 @@ def render_reports_centre() -> None:
 
 
 
+    _rf_start = (rainfall_res or {}).get("start_date") if isinstance(rainfall_res, dict) else None
+    _env_start = (env_res or {}).get("start_date") if isinstance(env_res, dict) else None
     window_start = (
-
         (drought_res or {}).get("start_date")
-
         or (flood_res or {}).get("start_date")
-
-        or (sub_drought_res or {}).get("start_date")
-
+        or _env_start
+        or _rf_start
         or "N/A"
-
     )
-
+    _rf_end = (rainfall_res or {}).get("end_date") if isinstance(rainfall_res, dict) else None
+    _env_end = (env_res or {}).get("end_date") if isinstance(env_res, dict) else None
     window_end = (
-
         (drought_res or {}).get("end_date")
-
         or (flood_res or {}).get("end_date")
-
-        or (sub_drought_res or {}).get("end_date")
-
+        or _env_end
+        or _rf_end
         or "N/A"
-
     )
-
     generated_at = datetime.now().strftime("%Y-%m-%d %H:%M EAT")
 
 
