@@ -1408,6 +1408,9 @@ def create_base_map(
         overlay=False,
         control=True,
         show=True,
+        max_zoom=20,
+        max_native_zoom=19,
+        detect_retina=True,
     ).add_to(map_object)
 
     try:
@@ -1438,6 +1441,7 @@ def add_satellite_tile_layer(
 
         return map_object
 
+    _show_overlay = str(layer_name).strip().lower() != "true colour"
     folium.TileLayer(
 
         tiles=tile_url,
@@ -1450,7 +1454,7 @@ def add_satellite_tile_layer(
 
         control=True,
 
-        show=True
+        show=_show_overlay
 
     ).add_to(map_object)
 
@@ -1929,6 +1933,9 @@ def _apply_gis_tools(map_obj, include_draw=True):
             overlay=False,
             control=True,
             show=True,
+            max_zoom=20,
+            max_native_zoom=19,
+            detect_retina=True,
         ).add_to(map_obj)
         folium.TileLayer(
             tiles="OpenStreetMap",
