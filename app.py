@@ -2510,6 +2510,12 @@ if page == "Dashboard":
                 except Exception:
                     pass
                 try:
+                    import folium as _tl_folium
+                    if not any(isinstance(v, _tl_folium.LayerControl) for v in dashboard_map._children.values()):
+                        _tl_folium.LayerControl(position="topright", collapsed=True).add_to(dashboard_map)
+                except Exception:
+                    pass
+                try:
                     from folium.plugins import Fullscreen as _TlFullscreen
                     if not any(isinstance(c, _TlFullscreen) for c in dashboard_map._children.values()):
                         _TlFullscreen(
