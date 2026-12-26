@@ -1863,6 +1863,10 @@ latest_satellite_date = today - timedelta(days=1)
 # ============================================================
 # PART 3 — TERRALENS AI DASHBOARD
 # ============================================================
+def _tl_page_guard(active_page, target_page):
+    """Return True only when rendering the currently selected module."""
+    return str(active_page).strip() == str(target_page).strip()
+
 
 def navigate_to(page_name):
     """Navigate to another TerraLens AI module."""
