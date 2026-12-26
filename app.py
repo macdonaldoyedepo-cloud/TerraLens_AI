@@ -1461,6 +1461,35 @@ def add_satellite_tile_layer(
 # 11. DISPLAY INTERACTIVE MAP
 # ------------------------------------------------------------
 
+def add_satellite_basemaps(map_object, include_topo=False):
+    """Attach authorized satellite and fallback tile layers without API-key prompts."""
+    folium.TileLayer(
+        tiles="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+        attr="Esri WorldImagery",
+        name="Satellite (Esri World Imagery)",
+        overlay=False,
+        control=True,
+        show=True,
+    ).add_to(map_object)
+    folium.TileLayer(
+        tiles="OpenStreetMap",
+        name="Street Fallback (OpenStreetMap)",
+        overlay=False,
+        control=True,
+        show=False,
+    ).add_to(map_object)
+    if include_topo:
+        folium.TileLayer(
+            tiles="https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}",
+            attr="Esri WorldTopoMap",
+            name="Topographic Fallback (Esri WorldTopoMap)",
+            overlay=False,
+            control=True,
+            show=False,
+        ).add_to(map_object)
+    return map_object
+
+
 def display_folium_map(
     map_object,
     height=580,
@@ -3003,7 +3032,7 @@ elif page == "Satellite Explorer":
 
         st.warning(
             "Google Earth Engine is not connected. "
-            "Connect it using the button in the sidebar."
+            "Use Connect to Earth Engine in the sidebar or check Connection details."
         )
 
         st.stop()
@@ -5111,7 +5140,7 @@ elif page == "Environmental Intelligence":
     if not st.session_state.gee_connected:
 
         st.warning(
-            "Connect Google Earth Engine from the sidebar "
+            "Use Connect to Earth Engine or Connection details in the sidebar "
             "before starting environmental analysis."
         )
 
