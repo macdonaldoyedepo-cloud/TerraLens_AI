@@ -1497,6 +1497,12 @@ def add_satellite_basemaps(map_object, include_topo=False):
     return map_object
 
 
+
+
+def _tl_safe_fragment(func):
+    """Wrap secondary UI panels in st.fragment when supported by Streamlit."""
+    frag = getattr(st, "fragment", None)
+    return frag(func) if callable(frag) else func
 def display_folium_map(
     map_object,
     height=580,
@@ -1524,16 +1530,18 @@ def display_folium_map(
             ).add_to(map_object)
     except Exception:
         pass
-    st.markdown(
-        """
-        <style>
-        .stCustomComponentV1 iframe, .leaflet-tile-pane img {
-            image-rendering: auto;
-        }
-        </style>
-        """,
-        unsafe_allow_html=True,
-    )
+    if not st.session_state.get("_tl_map_css_injected", False):
+        st.markdown(
+            """
+            <style>
+            .stCustomComponentV1 iframe, .leaflet-tile-pane img {
+                image-rendering: auto;
+            }
+            </style>
+            """,
+            unsafe_allow_html=True,
+        )
+        st.session_state["_tl_map_css_injected"] = True
     return st_folium(
 
         map_object,
