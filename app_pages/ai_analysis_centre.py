@@ -902,6 +902,8 @@ def render_ai_analysis_centre() -> None:
 
             )
 
+            if isinstance(f_out, dict) and not f_out.get("county") and len(target_counties) == 1:
+                f_out = {**f_out, "county": target_counties[0]}
             st.session_state["flood_results"] = f_out
 
             flood_res = f_out
@@ -1421,13 +1423,37 @@ def _render_multi_hazard_priority_matrix() -> None:
         assets_source=asset_layer,
     )
 
+    _prov_county = (
+        drought_res.get("county")
+        or flood_res.get("county")
+        or sub_drought.get("county")
+        or sub_flood.get("county")
+    )
+    _prov_start = (
+        drought_res.get("start_date")
+        or flood_res.get("start_date")
+        or sub_drought.get("start_date")
+        or sub_flood.get("start_date")
+    )
+    _prov_end = (
+        drought_res.get("end_date")
+        or flood_res.get("end_date")
+        or sub_drought.get("end_date")
+        or sub_flood.get("end_date")
+    )
     st.session_state["hotspot_results"] = {
         "county": county_ranked,
         "sub_county": sub_ranked,
+        "scope_county": _prov_county,
+        "start_date": _prov_start,
+        "end_date": _prov_end,
     }
     st.session_state["exposure_results"] = {
         "county": county_exposure,
         "sub_county": sub_exposure,
+        "scope_county": _prov_county,
+        "start_date": _prov_start,
+        "end_date": _prov_end,
     }
 
     d_county_map = {r.get("county"): r for r in (drought_res.get("county_results") or []) if r.get("county")}
