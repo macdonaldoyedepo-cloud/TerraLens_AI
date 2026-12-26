@@ -2089,10 +2089,23 @@ if page == "Dashboard":
         "geographical patterns."
     )
     # TERRALENS_CMD_BAR_V1
+    st.markdown("""
+    <style>
+    .tl-cmd-strip {
+        display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center;
+        padding: 0.45rem 0.7rem; margin: 0.25rem 0 0.65rem 0;
+        background: linear-gradient(90deg, rgba(13,27,42,0.92), rgba(20,40,60,0.88));
+        border: 1px solid rgba(45,212,191,0.22); border-radius: 8px;
+        font-size: 0.8rem; color: #cbd5e1;
+    }
+    .tl-cmd-chip { padding: 0.15rem 0.5rem; border-radius: 999px; background: rgba(15,23,42,0.75); border: 1px solid rgba(148,163,184,0.22); }
+    .tl-cmd-chip strong { color: #5eead4; font-weight: 600; }
+    </style>
+    """, unsafe_allow_html=True)
     cmd_c1, cmd_c2, cmd_c3, cmd_c4 = st.columns([1.3, 1.4, 1.3, 0.8])
-    cmd_c1.caption(f"GEE Status: {connection_status}")
-    cmd_c2.caption(f"Last Analysis: {last_analysis_display}")
-    cmd_c3.caption(f"Satellite Scenes: {image_count_display}")
+    cmd_c1.markdown(f"<div class='tl-cmd-strip'><span class='tl-cmd-chip'>GEE: <strong>{connection_status}</strong></span></div>", unsafe_allow_html=True)
+    cmd_c2.markdown(f"<div class='tl-cmd-strip'><span class='tl-cmd-chip'>Last Run: <strong>{last_analysis_display}</strong></span></div>", unsafe_allow_html=True)
+    cmd_c3.markdown(f"<div class='tl-cmd-strip'><span class='tl-cmd-chip'>Scenes: <strong>{image_count_display}</strong></span></div>", unsafe_allow_html=True)
     if cmd_c4.button("Refresh", key="dash_cmd_refresh", use_container_width=True):
         st.rerun()
 
@@ -2326,7 +2339,7 @@ if page == "Dashboard":
             try:
                 dashboard_map_data = st_folium(
                     dashboard_map,
-                    width=750,
+                    use_container_width=True,
                     height=620,
                     returned_objects=["last_object_clicked", "last_clicked"],
                     key="dashboard_geospatial_map"
@@ -2872,6 +2885,8 @@ if page == "Dashboard":
                 if not isinstance(payload, dict) or not payload:
                     return ("Not Yet Analysed", None, None)
                 rec_county = payload.get("county")
+                if not isinstance(rec_county, str):
+                    rec_county = payload.get("scope_county") if isinstance(payload.get("scope_county"), str) else None
                 if target_county and rec_county and _norm_area(rec_county) != _norm_area(target_county):
                     return ("Stale Result", f"Cached for {rec_county}", payload)
                 st_val = payload.get("status")
