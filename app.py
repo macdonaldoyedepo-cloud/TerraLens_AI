@@ -2995,12 +2995,39 @@ if page == "Dashboard":
     else:
         st.caption("No module outputs cached yet in this session. Open a workspace above to run live analysis.")
     _mh_keys = ("hotspot_results", "multi_hazard_results", "drought_results", "flood_results", "exposure_results")
-    _mh_ready = [k.replace("_results", "").replace("_", " ").title() for k in _mh_keys if isinstance(st.session_state.get(k), dict) and bool(st.session_state.get(k))]
-    _mh_label = ", ".join(_mh_ready) if _mh_ready else "Insufficient Data (no cached engine outputs)"
-    st.caption(f"Hazard & Exposure Engines: {_mh_label} | Boundaries: 47 counties, 1,450 wards")
-
-    # 11. DASHBOARD FOOTNOTE
-    # --------------------------------------------------------
+    _target_county = None if selected_area == "All Kenya" else selected_area
+    _mh_states = {}
+    _mh_dates = []
+    for _k in _mh_keys:
+        _payload = st.session_state.get(_k)
+        _state, _note, _ = _intel_status(_payload, _target_county)
+        _mh_states[_k] = (_state, _note)
+        if isinstance(_payload, dict):
+            _dt_val = (
+                _payload.get("analysis_date")
+                or _payload.get("end_date")
+                or _payload.get("generated_at")
+                or (_payload.get("assessment_window", {}) if isinstance(_payload.get("assessment_window"), dict) else {}).get("end_date")
+            )
+            if _dt_val and _state not in ("Not Yet Analysed", "Stale Result"):
+                _mh_dates.append(f"{_k.replace('_results', '')}: {_dt_val}")
+    _mh_ready = [
+        k.replace("_results", "").replace("_", " ").title()
+        for k in _mh_keys
+        if _mh_states[k][0] in ("Available", "Partial Data")
+    ]
+    _mh_flagged = [
+        f"{k.replace('_results', '').replace('_', ' ').title()} ({_mh_states[k][0]})"
+        for k in _mh_keys
+        if _mh_states[k][0] in ("Stale Result", "Insufficient Data")
+    ]
+    _mh_label = ", ".join(_mh_ready) if _mh_ready else "Not Yet Analysed (no aligned engine outputs)"
+    _status_line = f"Hazard & Exposure Engines: {_mh_label} | Boundaries: 47 counties, 1,450 wards"
+    if _mh_flagged:
+        _status_line += " | Flagged: " + ", ".join(_mh_flagged)
+    st.caption(_status_line)
+    if _mh_dates:
+        st.caption("Engine Dates: " + " ? ".join(_mh_dates))
 
     st.divider()
 
