@@ -1441,7 +1441,7 @@ def add_satellite_tile_layer(
 
         return map_object
 
-    _show_overlay = str(layer_name).strip().lower() != "true colour"
+    _show_overlay = "true colour" not in str(layer_name).strip().lower()
     folium.TileLayer(
 
         tiles=tile_url,
@@ -1513,6 +1513,17 @@ def display_folium_map(
     except Exception:
         pass
 
+    try:
+        from folium.plugins import Fullscreen as _TlFullscreen
+        if not any(isinstance(c, _TlFullscreen) for c in map_object._children.values()):
+            _TlFullscreen(
+                position="topleft",
+                title="View map in fullscreen",
+                title_cancel="Exit fullscreen",
+                force_separate_button=True,
+            ).add_to(map_object)
+    except Exception:
+        pass
     st.markdown(
         """
         <style>
