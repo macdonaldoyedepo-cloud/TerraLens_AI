@@ -1,4 +1,4 @@
-﻿"""Reference landmarks and optional cached OSM lookup for TerraLens AI."""
+"""Reference landmarks and optional cached OSM lookup for TerraLens AI."""
 
 from __future__ import annotations
 

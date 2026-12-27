@@ -2137,7 +2137,7 @@ if page == "Dashboard":
                 font-size: 12px;
                 font-weight: 700;
             ">
-                Study Area: {(f"{st.session_state.get('selected_subcounty')}, {selected_area}" if (st.session_state.get('selected_subcounty') and st.session_state.get('selected_subcounty') != 'All sub-counties' and selected_area != 'All Kenya') else selected_area)}
+                Study Area: {(f"{st.session_state.get('selected_sub_county')}, {selected_area}" if (st.session_state.get('selected_subcounty') and st.session_state.get('selected_subcounty') != 'All sub-counties' and selected_area != 'All Kenya') else selected_area)}
             </span>
 
             <span style="
@@ -2252,8 +2252,8 @@ if page == "Dashboard":
     # --------------------------------------------------------
 
     map_column, intelligence_column = st.columns(
-        [2.15, 1],
-        gap="large"
+        [3.2, 1.0],
+        gap="medium"
     )
 
     # --------------------------------------------------------
@@ -2294,11 +2294,34 @@ if page == "Dashboard":
             # DISPLAY INTERACTIVE MAP
             # ------------------------------------------------
 
+            _show_landmarks = st.checkbox(
+                "County reference landmarks",
+                value=False,
+                key="dash_show_landmarks",
+                help="Optional reference pins from pages_modules/county_landmarks.py.",
+            )
+            if _show_landmarks and selected_county and selected_county != "All Kenya":
+                try:
+                    from pages_modules.county_landmarks import get_county_landmarks
+                    for _lm in get_county_landmarks(selected_county):
+                        _lat, _lon = _lm.get("lat"), _lm.get("lon")
+                        if isinstance(_lat, (int, float)) and isinstance(_lon, (int, float)):
+                            folium.CircleMarker(
+                                location=[_lat, _lon],
+                                radius=5,
+                                color="#14B8A6",
+                                fill=True,
+                                fill_opacity=0.85,
+                                tooltip=f"{_lm.get('name', 'Landmark')} ({_lm.get('category', 'ref')})",
+                            ).add_to(dashboard_map)
+                except Exception:
+                    pass
+
             try:
                 dashboard_map_data = st_folium(
                     dashboard_map,
-                    width=750,
                     height=620,
+                    use_container_width=True,
                     returned_objects=["last_object_clicked", "last_clicked"],
                     key="dashboard_geospatial_map"
                 )
