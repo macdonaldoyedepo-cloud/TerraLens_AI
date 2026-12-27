@@ -161,7 +161,7 @@ def _build_printable_html(md_body: str) -> str:
 
         "<!DOCTYPE html><html><head><meta charset=\"utf-8\">"
 
-        "<title>TerraLens AI v2.1 — Kenya Geospatial Intelligence Briefing</title>"
+        "<title>TerraLens AI v2.5 — Kenya Geospatial Intelligence Briefing</title>"
 
         "<style>"
 
@@ -187,7 +187,7 @@ def _build_printable_html(md_body: str) -> str:
 
         "</style></head><body>"
 
-        f"<header><h1>TerraLens AI v2.1 — Kenya Multi-Hazard Executive Briefing</h1><div class=\"meta\">Generated: {stamp} | Google Earth Engine (Sentinel-1/2, Landsat 8/9, CHIRPS v3, SRTM, JRC GSW)</div></header>"
+        f"<header><h1>TerraLens AI v2.5 — Kenya Multi-Hazard Executive Briefing</h1><div class=\"meta\">Generated: {stamp} | Google Earth Engine (Sentinel-1/2, Landsat 8/9, CHIRPS v3, SRTM, JRC GSW)</div></header>"
 
         f'<div class="report-card" style="background:#ffffff !important;color:#0f172a !important;padding:22px 26px;border-radius:10px;border:1px solid #cbd5e1;">{body_html}</div></body></html>'
 
