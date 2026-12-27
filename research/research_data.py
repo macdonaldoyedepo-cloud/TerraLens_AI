@@ -65,11 +65,11 @@ DEFAULT_REGISTRY: tuple[DatasetSpec, ...] = (
     DatasetSpec(
         dataset_id="ref_drought_flood",
         title="Historical Drought & Flood Reference Data",
-        source="TBD (verify licensing)",
+        source="Unattached external reference (pending license & provenance audit)",
         temporal_window="2018-2025",
         spatial_scope="Kenya (47 counties)",
         status="pending_verification",
-        notes="Do not claim validated labels until sourced.",
+        notes="Provisional placeholder only; no validated ground-truth labels or redistribution license verified for Spatial AI Challenge 2027.",
     ),
 )
 

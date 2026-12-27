@@ -23,3 +23,24 @@ def load_manifest_summary(manifest_path: str | Path = "research/dataset_manifest
         "status_counts": status_counts,
         "registry_size": len(DEFAULT_REGISTRY),
     }
+
+
+def load_panel_audit_summary(
+    meta_path: str | Path = "research/data/kenya_county_panel_2018_2025_meta.json",
+) -> dict:
+    """Read-only summary of the latest GEE county panel audit sidecar."""
+    path = Path(meta_path)
+    if not path.exists():
+        return {"available": False, "path": str(path)}
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    audit = payload.get("audit", payload)
+    return {
+        "available": True,
+        "path": str(path),
+        "generated_at_utc": payload.get("generated_at_utc"),
+        "temporal_window": payload.get("temporal_window"),
+        "actual_rows": audit.get("actual_rows"),
+        "unique_counties": audit.get("unique_counties"),
+        "duplicate_county_years": audit.get("duplicate_county_years"),
+        "is_valid": bool(audit.get("is_valid", False)),
+    }
