@@ -13,3 +13,7 @@ _archive/
 backups/
 recovery_checkpoint_*/
 kenya_wards.geojson
+
+# Generated GEE panel exports (keep local/reproducible)
+research/data/*.csv
+research/data/*_meta.json
