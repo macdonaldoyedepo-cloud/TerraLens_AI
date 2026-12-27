@@ -3102,6 +3102,14 @@ with st.expander("Platform Information"):
 
 
 # ------------------------------------------------------------
+try:
+    with st.sidebar:
+        from research.research_centre import render_research_status_card as _render_research_status_card
+        _render_research_status_card()
+except Exception:
+    pass
+
+
 # 3. FINAL NAVIGATION FALLBACK
 # ------------------------------------------------------------
 
