@@ -17,3 +17,5 @@ kenya_wards.geojson
 # Generated GEE panel exports (keep local/reproducible)
 research/data/*.csv
 research/data/*_meta.json
+
+research/reference_audit/raw/*
