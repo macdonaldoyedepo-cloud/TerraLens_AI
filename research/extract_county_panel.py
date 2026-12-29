@@ -224,7 +224,7 @@ def extract_panel(
                     "source_s2": S2_COLLECTION,
                     "source_landsat": f"{L8_COLLECTION}+{L9_COLLECTION}",
                     "source_srtm": SRTM_IMAGE,
-                    "boundary_asset": gee_engine.SUBCOUNTY_AREAS_DATASET,
+                    "boundary_asset": gee_engine.ADMIN_AREAS_DATASET,
                 }
             )
 
@@ -253,10 +253,14 @@ def extract_panel(
         seen_keys.add(key)
 
     report = validate_panel_records(rows)
+    null_counts = dict(report.null_counts)
+    null_counts["slope_deg"] = sum(1 for r in rows if r.get("slope_deg") is None)
+
     expected_rows = len(county_names) * len(years)
     missing_counties = [c for c in county_names if sum(1 for r in rows if r["county"] == c) != len(years)]
     is_valid = (
         report.is_valid
+        and null_counts["slope_deg"] == 0
         and len(county_names) == EXPECTED_COUNTIES
         and len(rows) == expected_rows
         and duplicates == 0
@@ -272,7 +276,7 @@ def extract_panel(
         unique_counties=len(county_names),
         duplicate_county_years=duplicates,
         missing_counties=missing_counties,
-        null_counts=report.null_counts,
+        null_counts=null_counts,
         is_valid=is_valid,
     )
 
